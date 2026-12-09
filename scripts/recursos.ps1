@@ -155,3 +155,13 @@ function Test-Integridade {
     }
     [pscustomobject]@{ Ok = (-not $alt.Count); Alterados = $alt; Msg = $(if ($alt.Count) { 'arquivos alterados: ' + ($alt -join ', ') } else { 'todos os arquivos conferem' }) }
 }
+
+# Estado atual do PC, usado pelo modo teste para conferir se a acao funcionou
+function Get-EstadoTeste {
+    $e = @()
+    try { $e += 'perfil=' + (Get-PerfilAtual) } catch { }
+    try { $q = (powercfg /getactivescheme) -join ''; if ($q -match '\(([^)]+)\)') { $e += 'plano=' + $Matches[1] } } catch { }
+    try { $a = Get-AcerStatus; if ($a) { $e += 'acer=' + $a.Modo + '/' + $a.Ventoinha + ' ' + $a.RpmCPU + ' rpm' } } catch { }
+    try { $c = Get-ControleVentoinha; if ($c.Tipo -ne 'Acer' -and $c.Niveis.Count) { $e += 'refrigeração=' + $c.Niveis[$c.Atual] } } catch { }
+    $e -join ' · '
+}

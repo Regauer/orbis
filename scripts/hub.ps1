@@ -13,6 +13,16 @@ if ($script:modoTeste) {
     try { New-Item -ItemType Directory -Force -Path $script:pastaTeste | Out-Null } catch { }
     $script:arqTeste = Join-Path $script:pastaTeste ('uso-' + (Get-Date -Format 'yyyy-MM-dd_HH-mm') + '.txt')
 }
+$script:tst = @{ Ok = 0; Falha = 0; Erro = 0; Cliques = 0 }
+$script:errosVistos = New-Object System.Collections.Generic.HashSet[string]
+function Log-Erro([string]$onde, $erros) {
+    if (-not $script:modoTeste) { return }
+    foreach ($e in @($erros)) {
+        if (-not $e) { continue }
+        $m = [string]$e; if ($e.InvocationInfo) { $m += ' (linha ' + $e.InvocationInfo.ScriptLineNumber + ')' }
+        if ($script:errosVistos.Add($onde + $m)) { $script:tst.Erro++; Log-Teste ('   [ERRO] ' + $onde + ': ' + $m) }
+    }
+}
 function Log-Teste([string]$texto) {
     if (-not $script:modoTeste) { return }
     $texto = $texto -replace ('(?i)\\Users\\' + [regex]::Escape($env:USERNAME)), '\Users\<usuario>'
@@ -1470,10 +1480,11 @@ try {
         if ($script:job) {
             if (-not $script:job.IsCompleted) { return }
             $res = $null
-            try { $res = $bg.EndInvoke($script:job) } catch { }
+            try { $res = $bg.EndInvoke($script:job) } catch { Log-Erro 'segundo plano' $_ }
+            if ($script:modoTeste -and $bg.Streams.Error.Count) { Log-Erro 'segundo plano' @($bg.Streams.Error) }
             $bg.Streams.ClearStreams()
             $f = $script:jobFim; $script:job = $null; $script:jobFim = $null
-            if ($f) { try { & $f $res } catch { } }
+            if ($f) { try { & $f $res } catch { Log-Erro 'tela' $_ } }
         }
         if ($fila.Count -gt 0) {
             $it = $fila.Dequeue()
@@ -1598,9 +1609,15 @@ $r
         $script:statusNaFila = $true
         Enfileirar $coleta ($script:modoHub -eq 'AVANCADO') { param($res) $script:statusNaFila = $false; & $aplicar $res }
     }
-    function Executar-Acao([string]$codigo, [string]$ok, [string]$falha) {
+    function Registrar-Acao($res) {
+        $deu = ($res -and $res.Count -and $res[$res.Count - 1] -eq $true)
+        if ($deu) { $script:tst.Ok++ } else { $script:tst.Falha++ }
+        Log-Teste ('   ' + $(if ($deu) { '[OK]' } else { '[FALHOU]' }) + ' ação: ' + $script:acaoTeste)
+        Enfileirar 'Get-EstadoTeste' $null { param($r) Log-Teste ('      estado depois: ' + [string]@($r)[-1]) }
+    }    function Executar-Acao([string]$codigo, [string]$ok, [string]$falha) {
+        $script:acaoTeste = $codigo
         Mostrar-Msg 'Aplicando…'
-        $fim = [scriptblock]::Create("param(`$res) if (`$res -and `$res.Count -and `$res[`$res.Count-1] -eq `$true) { Mostrar-Msg '$($ok.Replace("'","''"))' } else { Mostrar-Msg '$($falha.Replace("'","''"))' }; Atualizar")
+        $fim = [scriptblock]::Create("param(`$res) $(if ($script:modoTeste) { 'Registrar-Acao $res; ' })if (`$res -and `$res.Count -and `$res[`$res.Count-1] -eq `$true) { Mostrar-Msg '$($ok.Replace("'","''"))' } else { Mostrar-Msg '$($falha.Replace("'","''"))' }; Atualizar")
         Enfileirar $codigo $null $fim
     }
 
@@ -1613,11 +1630,12 @@ $r
         if (-not $t -or -not $t.H.IsCompleted) { return }
         $tarefaTimer.Stop()
         $res = $null
-        try { $res = $t.PS.EndInvoke($t.H) } catch { }
+        try { $res = $t.PS.EndInvoke($t.H) } catch { Log-Erro $ui.tfTitulo.Text $_ }
+        if ($script:modoTeste) { try { if ($t.PS.Streams.Error.Count) { Log-Erro $ui.tfTitulo.Text @($t.PS.Streams.Error) } } catch { } }
         try { $t.PS.Runspace.Dispose(); $t.PS.Dispose() } catch { }
         $script:tarefa = $null
         $ui.tfSpin.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $null)
-        try { & $t.Fim $res } catch { Mostrar-Resultado @([pscustomobject]@{ T = ('Algo deu errado: ' + $_.Exception.Message); S = 'aviso' }) 'Tente de novo.' $false }
+        try { & $t.Fim $res } catch { Log-Erro $ui.tfTitulo.Text $_; Mostrar-Resultado @([pscustomobject]@{ T = ('Algo deu errado: ' + $_.Exception.Message); S = 'aviso' }) 'Tente de novo.' $false }
     })
     function Rodar-Tarefa([string]$titulo, [string]$carregando, [string]$codigo, $arg, [scriptblock]$fim) {
         if ($script:tarefa) { return }
@@ -1637,7 +1655,7 @@ $r
         $tarefaTimer.Start()
     }
     function Mostrar-Resultado($itens, [string]$final, [bool]$botaoFechar) {
-        if ($script:modoTeste) { $seg = $(if ($script:inicioTarefa) { [int]((Get-Date) - $script:inicioTarefa).TotalSeconds } else { 0 }); Log-Teste ('   resultado de "' + $ui.tfTitulo.Text + '" (' + $seg + ' s):'); foreach ($it in @($itens)) { if ($it) { Log-Teste ('      ' + $(if ($it.S -eq 'aviso') { '[!] ' } else { '' }) + $it.T) } } }
+        if ($script:modoTeste) { $seg = $(if ($script:inicioTarefa) { [int]((Get-Date) - $script:inicioTarefa).TotalSeconds } else { 0 }); $av = @($itens | Where-Object { $_ -and $_.S -eq 'aviso' }).Count; if ($av) { $script:tst.Falha++ } else { $script:tst.Ok++ }; Log-Teste ('   ' + $(if ($av) { '[COM AVISO]' } else { '[OK]' }) + ' "' + $ui.tfTitulo.Text + '" (' + $seg + ' s):'); foreach ($it in @($itens)) { if ($it) { Log-Teste ('      ' + $(if ($it.S -eq 'aviso') { '[!] ' } else { '' }) + $it.T) } } }
         $temAviso = @($itens | Where-Object { $_ -and $_.S -eq 'aviso' }).Count -gt 0
         # icone grande: check verde que "salta"
         $ui.tfCarregando.Visibility = 'Collapsed'
@@ -2616,11 +2634,11 @@ Atualizar
             $pilha = New-Object System.Collections.Queue; $pilha.Enqueue($el)
             while ($pilha.Count -and $achados.Count -lt 2) {
                 $x = $pilha.Dequeue()
-                if ($x -is [Windows.Controls.TextBlock] -and $x.Text -and [int][char]$x.Text[0] -lt 0xE000 -and -not $achados.Contains($x.Text)) { [void]$achados.Add($x.Text) }
+                if ($x -is [Windows.Controls.TextBlock] -and $x.Text -match '[\p{L}\p{N}]' -and [int][char]$x.Text[0] -lt 0xE000 -and -not $achados.Contains($x.Text)) { [void]$achados.Add($x.Text) }
                 elseif ($x -is [string] -and $x -and -not $achados.Contains($x)) { [void]$achados.Add($x) }
                 if ($x -is [Windows.DependencyObject]) { foreach ($c in @([Windows.LogicalTreeHelper]::GetChildren($x))) { $pilha.Enqueue($c) } }
             }
-            (@($achados | Where-Object { ([string]$_).Trim() }) | Select-Object -First 2) -join ' / '
+            (@($achados | Where-Object { [string]$_ -match '[\p{L}\p{N}]' }) | Select-Object -First 2) -join ' / '
         }
         $win.AddHandler([Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Windows.RoutedEventHandler]{
             param($s, $e)
@@ -2629,9 +2647,12 @@ Atualizar
             if (-not $txt -and $b.Parent) { $txt = & $script:textoDe $b.Parent }
             if (-not $txt) { $txt = [string]$b.Name }
             $est = $(if ($b -is [Windows.Controls.Primitives.ToggleButton]) { $(if ($b.IsChecked) { ' -> ligado' } else { ' -> desligado' }) } else { '' })
-            Log-Teste ('clicou: ' + $txt + $est)
+            $script:tst.Cliques++; Log-Teste ('clicou: ' + $txt + $est)
         })
-        $win.Add_Closed({ Log-Teste 'fechou o Orbis'; try { Copy-Item (Join-Path $PastaKit 'relatorios\*.txt') $script:pastaTeste -Force -ErrorAction SilentlyContinue } catch { } })
+        $win.Add_Closed({
+            $r = '{0} cliques, {1} ok, {2} com aviso/falha, {3} erros' -f $script:tst.Cliques, $script:tst.Ok, $script:tst.Falha, $script:tst.Erro
+            Log-Teste ('fechou o Orbis · ' + $r)
+            try { Add-Content (Join-Path $script:pastaTeste 'RESUMO.txt') ((Get-Date -Format 'dd/MM HH:mm') + '  ' + $r + '  (' + (Split-Path $script:arqTeste -Leaf) + ')') -Encoding UTF8 } catch { } try { Copy-Item (Join-Path $PastaKit 'relatorios\*.txt') $script:pastaTeste -Force -ErrorAction SilentlyContinue } catch { } })
         Log-Teste ('===== abriu o Orbis (versão de teste) · ' + (Get-Date -Format 'dd/MM/yyyy'))
     }    $win.Add_ContentRendered({
         Fundo-Area $script:area
