@@ -1,4 +1,5 @@
 ﻿# Lê o hardware do PC e monta o plano de otimização
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 $ArqComputador = Join-Path $PastaBackup 'computador.json'
 

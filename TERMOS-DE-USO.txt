@@ -74,6 +74,9 @@ as publicadas por ele.
   com a mesma licença, mantenham o crédito ao autor e avisem que foram
   modificadas. Versões modificadas não podem se apresentar como o Orbis
   oficial.
+- Autoria: o Orbis foi criado por Regauer. Toda cópia ou versão modificada
+  deve manter esse crédito visível (aviso de autoria nos arquivos e no
+  app), conforme a seção 7(b) da GPL-3.0.
 
 9. MARCAS
 Acer, Nitro, Windows, Intel, NVIDIA, GeForce, Riot Games, VALORANT,

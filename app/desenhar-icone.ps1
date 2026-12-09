@@ -1,4 +1,5 @@
 ﻿# Desenha o icone do Otimizador: fundo branco, planeta preto e um foguete
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([string]$Saida = $PSScriptRoot, [switch]$Fundo)
 Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = 'Stop'

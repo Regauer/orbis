@@ -1,4 +1,5 @@
 ﻿# Otimização principal (com backup de tudo)
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([switch]$PularRestauracao)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')

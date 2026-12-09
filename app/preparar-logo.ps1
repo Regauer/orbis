@@ -1,4 +1,5 @@
 ﻿# Prepara o logo
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([string]$Pasta = $PSScriptRoot)
 Add-Type -AssemblyName System.Drawing
 if (-not ('LogoUtil' -as [type])) {

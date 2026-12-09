@@ -1,4 +1,5 @@
 ﻿# Configuração recomendada do VALORANT
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([switch]$Restaurar, [int]$Largura = 1280, [int]$Altura = 720)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')

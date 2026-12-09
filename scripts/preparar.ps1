@@ -1,4 +1,5 @@
 ﻿# Preparar para jogar: aplica as alavancas escolhidas
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([hashtable]$Op)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')

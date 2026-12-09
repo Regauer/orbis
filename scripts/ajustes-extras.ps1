@@ -1,4 +1,5 @@
 ﻿# Ajustes opcionais do Windows (desligados por padrão)
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $ArqDefender = Join-Path $PastaBackup 'defender-exclusoes.txt'

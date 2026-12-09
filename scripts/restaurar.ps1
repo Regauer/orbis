@@ -1,4 +1,5 @@
 ﻿# Desfaz tudo o que o Orbis mudou
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Write-Host "===== RESTAURAR =====" -ForegroundColor Cyan

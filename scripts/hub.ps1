@@ -1,4 +1,5 @@
 ﻿# Janela principal do Orbis
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 $ErrorActionPreference = 'Stop'
 $PastaScripts = $PSScriptRoot
@@ -2504,7 +2505,7 @@ Atualizar
         $ui.swCfLogo.IsChecked = [bool]$c.Logo; $ui.swCfAnim.IsChecked = [bool]$c.Anim; $ui.swCfEco.IsChecked = [bool]$c.Eco; $ui.swCfDicas.IsChecked = [bool]$c.Dicas; $ui.swCfAvisos.IsChecked = [bool]$c.Avisos; $np = @($c.Pular).Count; $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' + $(if ($np) { ' (' + $np + ' pulada(s): desligue e ligue para ver todas de novo)' } else { '' })
         $ac = Join-Path $PastaBackup 'termos-aceitos.txt'
         $ui.stCfTermos.Text = $(if (Test-Path $ac) { 'Termos de uso aceitos em ' + ((Get-Content $ac -TotalCount 1) -replace '^aceito ', '') } else { 'Termos de uso ainda não aceitos' })
-        $ui.stCfVersao.Text = 'Orbis 1.0  ·  ' + $PastaKit
+        $ui.stCfVersao.Text = 'Orbis 1.0  ·  criado por Regauer  ·  licença GPL-3.0'
         Ir-Para 'pgConfig'
         [void]$win.Dispatcher.BeginInvoke([Action]{ Marcar-Config $false }, [Windows.Threading.DispatcherPriority]::Loaded)
         Conferir-Integridade

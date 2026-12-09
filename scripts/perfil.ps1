@@ -1,4 +1,5 @@
 ﻿# Troca o perfil de energia
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([ValidateSet('DESEMPENHO', 'FRESCO', 'NORMAL')][string]$Perfil = 'DESEMPENHO')
 
 

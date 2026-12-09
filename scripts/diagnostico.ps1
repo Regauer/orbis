@@ -1,4 +1,5 @@
 ﻿# Relatório completo do PC (só leitura)
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 param([string]$UsuarioOriginal = "")
 
 

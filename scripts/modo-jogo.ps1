@@ -1,4 +1,5 @@
 ﻿# Prepara o PC quando um jogo abre e desfaz quando fecha
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Write-Host "===== MODO JOGO =====" -ForegroundColor Cyan

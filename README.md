@@ -141,4 +141,6 @@ Acer, Nitro, Windows, Intel, NVIDIA, Riot Games, VALORANT, Epic Games, Fortnite 
 
 ## Licença
 
-[GPL-3.0](LICENSE): pode estudar, usar e modificar, desde que versões distribuídas continuem abertas sob a mesma licença e mantenham o crédito. Veja também os [Termos de Uso](TERMOS-DE-USO.txt).
+**Copyright © 2026 Regauer.** Criado e mantido por [Regauer](https://github.com/Regauer).
+
+[GPL-3.0](LICENSE): pode estudar, usar e modificar, desde que versões distribuídas continuem abertas sob a mesma licença e mantenham o crédito ao autor (exigido também pelos Termos, conforme a seção 7(b) da GPL-3.0). Veja também os [Termos de Uso](TERMOS-DE-USO.txt).

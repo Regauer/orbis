@@ -1,4 +1,5 @@
 ﻿# Listas de programas usadas pelo Preparar para jogar
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 # Fechados a forca
 $AppsForcar = @('wallpaper32', 'wallpaper64', 'webwallpaper32', 'chrome', 'brave', 'msedge', 'firefox', 'opera', 'opera_gx',

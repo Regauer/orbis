@@ -1,4 +1,5 @@
 ﻿# Encontra os jogos instalados
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 # Dicas por jogo. C1/C2/C3 = classe do PC. Aplicar = o kit sabe mexer nos arquivos do jogo
 $BaseJogos = [ordered]@{

@@ -1,4 +1,5 @@
 ﻿# Relatório da placa de vídeo
+# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $Relatorio = Join-Path $PastaRel "relatorio-gpu.txt"

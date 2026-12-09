@@ -1,4 +1,5 @@
-﻿// Lancador do Orbis (antigo Otimizador Gamer).
+﻿// Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+// Lancador do Orbis (antigo Otimizador Gamer).
 // Abre o hub (scripts\hub.ps1) como administrador SEM nenhuma janela
 // preta de CMD/PowerShell. Compilado com o csc.exe do proprio Windows.
 using System;
