@@ -1,21 +1,28 @@
-﻿# ============================================================
-#  HUB - janela principal do Orbis (antigo Otimizador Gamer)
-#  Tudo acontece AQUI: nenhuma janela de PowerShell, nenhuma
-#  pergunta S/N. O que e lento roda em segundo plano.
-#  Paginas: Inicio | Preparar para jogar | Tarefa | Inicializacao
-# ============================================================
+﻿# Janela principal do Orbis
 
 $ErrorActionPreference = 'Stop'
 $PastaScripts = $PSScriptRoot
 $PastaKit     = Split-Path -Parent $PastaScripts
-$PastaBackup  = Join-Path $PastaKit 'backup'
+
+# Modo teste: so liga se existir "modo-teste.txt" na pasta do Orbis. Anota o que foi usado
+# (sem nada pessoal) na pasta RESULTADOS-DO-TESTE, ao lado da pasta do Orbis.
+$script:modoTeste = Test-Path (Join-Path $PastaKit 'modo-teste.txt')
+if ($script:modoTeste) {
+    $script:pastaTeste = Join-Path (Split-Path -Parent $PastaKit) 'RESULTADOS-DO-TESTE'
+    try { New-Item -ItemType Directory -Force -Path $script:pastaTeste | Out-Null } catch { }
+    $script:arqTeste = Join-Path $script:pastaTeste ('uso-' + (Get-Date -Format 'yyyy-MM-dd_HH-mm') + '.txt')
+}
+function Log-Teste([string]$texto) {
+    if (-not $script:modoTeste) { return }
+    $texto = $texto -replace ('(?i)\\Users\\' + [regex]::Escape($env:USERNAME)), '\Users\<usuario>'
+    try { Add-Content -Path $script:arqTeste -Value ((Get-Date -Format 'HH:mm:ss') + '  ' + $texto) -Encoding UTF8 } catch { }
+}$PastaBackup  = Join-Path $PastaKit 'backup'
 $ArqModoHub   = Join-Path $PastaBackup 'hub-modo.txt'
 $ArqOpcoes    = Join-Path $PastaBackup 'preparar.json'
 $ArqIcone     = Join-Path $PastaKit 'app\otimizador.ico'
 $ArqNativo    = Join-Path $PastaKit 'app\Nativo.dll'
 
-# ---- letras nitidas: avisa o Windows que o hub desenha na resolucao real ----
-# (sem isso, na escala de 125% o Windows "estica" a janela e borra o texto)
+# letras nitidas: avisa o Windows que o hub desenha na resolucao real
 try {
     if (-not ('OtimizadorNativo' -as [type])) {
         if (-not (Test-Path $ArqNativo)) {
@@ -31,7 +38,7 @@ public static class OtimizadorNativo {
     }
     [void][OtimizadorNativo]::SetProcessDPIAware()
 } catch { }
-# ---- barra de tarefas: o hub aparece como "Otimizador" (com o icone dele), nao como PowerShell ----
+# barra de tarefas: o hub aparece como "Otimizador", nao como PowerShell
 try {
     $ArqNativo2 = Join-Path $PastaKit 'app\Nativo2.dll'
     if (-not ('OtimizadorApp' -as [type])) {
@@ -50,7 +57,7 @@ public static class OtimizadorApp {
 
 . (Join-Path $PastaScripts 'listas.ps1')
 
-# ---- uma janela so: se ja estiver aberto, so traz para frente ----
+# uma janela so: se ja estiver aberto, so traz para frente
 $mutex = New-Object System.Threading.Mutex($false, 'Local\OtimizadorGamerHub')
 $temMutex = $false
 try { $temMutex = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $temMutex = $true }
@@ -59,7 +66,7 @@ if (-not $temMutex) {
     return
 }
 
-# ---- icones: [[ic GLIFO cor tamanho]] vira um quadradinho colorido com o desenho ----
+# icones: [[ic GLIFO cor tamanho]] vira um quadradinho colorido com o desenho
 $CoresIcone = @{
     orange = @('#FFB340', '#FF8A00'); green = @('#4CD964', '#28B446'); purple = @('#C77DFF', '#9B51E0')
     red = @('#FF7A70', '#FF3B30'); blue = @('#5AA9FF', '#0A6CFF'); indigo = @('#8E8CFF', '#5E5CE6')
@@ -76,6 +83,13 @@ function Expand-Icones([string]$x) {
 
 try {
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing
+    # animacoes na taxa da tela
+    $hzTela = 60; try { $hzTela = [int](@(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentRefreshRate -gt 0 } | Measure-Object CurrentRefreshRate -Maximum).Maximum) } catch { }
+    if ($hzTela -lt 60) { $hzTela = 60 } elseif ($hzTela -gt 240) { $hzTela = 240 }
+    try { [Windows.Media.Animation.Timeline]::DesiredFrameRateProperty.OverrideMetadata([Windows.Media.Animation.Timeline], (New-Object Windows.FrameworkPropertyMetadata ([object][int]$hzTela))) } catch { }
+    # "subir 2" no hover em pixels inteiros
+    $escalaTela = 1.0; try { $gx = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $escalaTela = $gx.DpiY / 96; $gx.Dispose() } catch { }
+    $subirHover = - [Math]::Max(1, [Math]::Round(2 * $escalaTela)) / $escalaTela
 
     $xamlTxt = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -83,7 +97,7 @@ try {
         Title="Orbis" Width="740" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" ResizeMode="CanMinimize"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed" RenderOptions.ClearTypeHint="Enabled">
   <Window.Background>
     <LinearGradientBrush StartPoint="0,0" EndPoint="0,340" MappingMode="Absolute">
       <GradientStop Color="#EDF1FF" Offset="0"/>
@@ -201,7 +215,7 @@ try {
                   <DoubleAnimation Storyboard.TargetName="sh" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Opacity)" To="0.16" Duration="0:0:0.2"/>
                   <DoubleAnimation Storyboard.TargetName="sh" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)" To="28" Duration="0:0:0.2"/>
                   <DoubleAnimation Storyboard.TargetName="hl" Storyboard.TargetProperty="Opacity" To="0.06" Duration="0:0:0.2"/>
-                  <DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-2" Duration="0:0:0.2"/>
+                  <DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="SUBIRHOVER" Duration="0:0:0.2"/>
                 </Storyboard></BeginStoryboard></Trigger.EnterActions>
                 <Trigger.ExitActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="sh" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Opacity)" Duration="0:0:0.3"/>
@@ -615,11 +629,21 @@ try {
       </StackPanel>
 
       <StackPanel>
-        <TextBlock x:Name="secVent" Style="{StaticResource Secao}" Text="Ventoinhas"/>        <UniformGrid x:Name="grdVent" Columns="3">
-          <Button x:Name="btFanMax" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic EC4A orange 28]]<TextBlock Text="No máximo" Margin="11,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
-          <Button x:Name="btFanAuto" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E895 teal 28]]<TextBlock Text="No automático" Margin="11,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
-          <Button x:Name="btNitro" Style="{StaticResource BtnCard}"><StackPanel Orientation="Horizontal">[[ic E8A7 gray 28]]<TextBlock Text="Abrir NitroSense" Margin="11,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
-        </UniformGrid>
+        <TextBlock x:Name="secVent" Style="{StaticResource Secao}" Text="Ventoinhas"/>        <Grid x:Name="grdVent">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Border Background="#ECEDF2" CornerRadius="14" Padding="4" ToolTip="Nível fixo das ventoinhas. No Auto o notebook decide; com nível fixo o processador continua se protegendo sozinho se esquentar.">
+            <Grid x:Name="trkFan">
+              <Border x:Name="thFan" Style="{StaticResource Pilula}" CornerRadius="11"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
+              <UniformGrid Columns="4">
+                <Button x:Name="fvAuto" Style="{StaticResource Seg}" Padding="6,11"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE895;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="#2BA8E0" VerticalAlignment="Center" Margin="0,0,7,0"/><TextBlock Text="Auto" FontWeight="SemiBold"/></StackPanel></Button>
+                <Button x:Name="fv50" Style="{StaticResource Seg}" Padding="6,11"><TextBlock Text="50%" FontWeight="SemiBold"/></Button>
+                <Button x:Name="fv70" Style="{StaticResource Seg}" Padding="6,11"><TextBlock Text="70%" FontWeight="SemiBold"/></Button>
+                <Button x:Name="fvMax" Style="{StaticResource Seg}" Padding="6,11"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xEC4A;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="#FF8A00" VerticalAlignment="Center" Margin="0,0,7,0"/><TextBlock Text="Máximo" FontWeight="SemiBold"/></StackPanel></Button>
+              </UniformGrid>
+            </Grid>
+          </Border>
+          <Button x:Name="btNitro" Grid.Column="1" Style="{StaticResource BtnCard}" Margin="10,0,0,0" Padding="14,10" Visibility="Collapsed" ToolTip="Abrir o app da Acer"><StackPanel Orientation="Horizontal">[[ic E8A7 gray 26]]<TextBlock x:Name="txNitro" Text="NitroSense" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+        </Grid>
 
         <TextBlock Style="{StaticResource Secao}" Text="Ferramentas"/>
         <Button x:Name="btExtras" Style="{StaticResource BtnCard}" Margin="0,0,0,10" HorizontalContentAlignment="Stretch">
@@ -998,7 +1022,7 @@ try {
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Image x:Name="imgVal" Width="40" Height="40" VerticalAlignment="Center"/>
+            <Image x:Name="imgVal" Width="40" Height="40" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center"><TextBlock Style="{StaticResource Item}" FontWeight="SemiBold" Text="VALORANT"/>
               <TextBlock x:Name="stxResSub" Style="{StaticResource Sub}" Text="esticada = 4:3 ocupando a tela toda"/></StackPanel>
           </Grid>
@@ -1157,6 +1181,11 @@ try {
             <StackPanel Margin="0,0,70,0"><TextBlock Style="{StaticResource Item}" Text="Dicas nos cartões"/><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" TextTrimming="None" Text="mostra a explicação ao passar o mouse"/></StackPanel>
             <CheckBox x:Name="swCfDicas" Style="{StaticResource Alavanca}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
+          <Border Height="1" Background="{StaticResource Linha}"/>
+          <Grid Margin="0,11">
+            <StackPanel Margin="0,0,70,0"><TextBlock Style="{StaticResource Item}" Text="Explicar antes das funções importantes"/><TextBlock x:Name="stCfAvisos" Style="{StaticResource Sub}" TextWrapping="Wrap" TextTrimming="None" Text="uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar"/></StackPanel>
+            <CheckBox x:Name="swCfAvisos" Style="{StaticResource Alavanca}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
         </StackPanel>
       </ContentControl>
       <TextBlock Style="{StaticResource Secao}" Text="Segurança e privacidade"/>
@@ -1182,10 +1211,10 @@ try {
 </Window>
 '@
 
-    # ---- tema: vem das Configuracoes (escuro, claro ou igual ao Windows); a alavanca troca ao vivo ----
+    # tema: vem das Configuracoes; a alavanca troca ao vivo
     $ArqTema = Join-Path $PastaBackup 'hub-tema.txt'
     $script:tema = 'ESCURO'
-    # cor clara -> cor escura (aplicado no texto do XAML antes de montar a janela)
+    # cor clara -> cor escura
     $MapaEscuro = [ordered]@{
         '#FFFFFF' = '#16171D'; '#FFFFFE' = '#4A4B55'; '#1D1D1F' = '#F2F2F7'; '#6E6E73' = '#A1A1AA'
         '#EEEEF2' = '#2C2D34'; '#EDEDF2' = '#33343C'; '#E6E8F0' = '#2A2B32'; '#ECEDF2' = '#2A2B32'
@@ -1193,18 +1222,18 @@ try {
         '#0071E3' = '#5B9DFF'; '#D70015' = '#FF6961'; '#C7C7CC' = '#5A5B63'
     }
     $script:reabrir = $true; $script:posAnterior = $null; $script:voltarPara = $null
-    # ---- configuracoes do Orbis ----
+    # configuracoes do Orbis
     $ArqConfig = Join-Path $PastaBackup 'hub-config.json'
     function Tema-Windows { try { return ((Get-ItemPropertyValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' -ErrorAction Stop) -eq 0) } catch { return $true } }
     function Salvar-Config { try { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; $script:cfg | ConvertTo-Json | Set-Content $ArqConfig -Encoding UTF8 } catch { } }
-    $script:cfg = [pscustomobject]@{ Abrir = 'PERGUNTAR'; Tema = 'ESCURO'; Logo = $true; Anim = $true; Eco = $false; Dicas = $true }
+    $script:cfg = [pscustomobject]@{ Abrir = 'PERGUNTAR'; Tema = 'ESCURO'; Logo = $true; Anim = $true; Eco = $false; Dicas = $true; Avisos = $true; Pular = @() }
     try { $lido = Get-Content $ArqConfig -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json; foreach ($p in $lido.PSObject.Properties) { if ($script:cfg.PSObject.Properties[$p.Name]) { $script:cfg.($p.Name) = $p.Value } } } catch { }
     $script:semAnim = -not $script:cfg.Anim
     $script:tema = $(switch ($script:cfg.Tema) { 'CLARO' { 'CLARO' } 'WINDOWS' { if (Tema-Windows) { 'ESCURO' } else { 'CLARO' } } default { 'ESCURO' } })
     while ($script:reabrir) {
     $script:reabrir = $false
     $escuro = ($script:tema -eq 'ESCURO')
-    $txt = Expand-Icones $xamlTxt
+    $txt = (Expand-Icones $xamlTxt).Replace('SUBIRHOVER', $subirHover.ToString([Globalization.CultureInfo]::InvariantCulture))
     if ($escuro) { foreach ($k in $MapaEscuro.Keys) { $txt = $txt.Replace($k, $MapaEscuro[$k]) } }
     [xml]$xaml = $txt
     $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
@@ -1214,7 +1243,7 @@ try {
                    'stPerfil', 'stTomada', 'stRam', 'stTemp', 'brPerfil', 'brTomada', 'brRam', 'brTemp',
                    'btJogar', 'pnlVigia', 'dotVigia', 'dotPulso', 'stVigia', 'btPararVigia',
                    'trkPerfil', 'thPerfil', 'segDesemp', 'segFresco', 'segNormal', 'pnlAvancado',
-                   'stCpu', 'stFans', 'stAcer', 'stVent', 'btFanMax', 'btFanAuto', 'btNitro',
+                   'stCpu', 'stFans', 'stAcer', 'stVent', 'fvAuto', 'fv50', 'fv70', 'fvMax', 'trkFan', 'thFan', 'txNitro', 'btNitro',
                    'btInicio', 'btGuia', 'btLimpeza', 'btDiag', 'btGpu', 'btRestaurar', 'stMsg', 'btAjuda',
                    'btVoltarP', 'trkPP', 'thPP', 'ppDesemp', 'ppFresco', 'swVent', 'stFecharSub', 'swFechar', 'swLaunchers', 'swAjustes', 'swDns',
                    'swPrioridade', 'swTemp', 'swVoltar', 'trkSp', 'thSp', 'spNormal', 'spLeve', 'spFechar', 'btPronto',
@@ -1225,8 +1254,8 @@ try {
                    'stTrUpd', 'stTrUpdSub', 'stTrDrv', 'stTrDrvSub', 'stTrDisco', 'brTrDisco', 'stTrLixo', 'stTrLixoSub', 'btFaxina', 'btTrUpd', 'btTrDup', 'btTrNav', 'btTrIni', 'btTrSaude', 'btTrPc',
                    'tfVoltarTxt', 'btTfAcao', 'tfAcaoTxt', 'pgJogos', 'btVoltarJ', 'stJgSub', 'cdValorant', 'imgVal', 'stValDicas', 'jgLista', 'btJgGuia',
                    'pgFaxina', 'btVoltarF', 'fxLista', 'btFxLimpar', 'fxLimparTxt', 'pgDuplicados', 'btVoltarD', 'stDpSub', 'dpLista', 'btDpMover', 'dpMoverTxt',
-                   'pgEntrada', 'enLogo', 'imgLogo', 'btEntrar', 'bdEntrar', 'txEntrar', 'icEntrar', 'stVersaoPc', 'enEscolha', 'imgLogoP', 'btTemaE', 'knTemaE', 'icTemaE', 'esJogos', 'esTrabalho', 'btJgGpu', 'btTrGpu', 'btTrRest', 'pgConfig', 'btVoltarC', 'trkCfArea', 'thCfArea', 'cfPerg', 'cfJog', 'cfTrab', 'trkCfTema', 'thCfTema', 'cfEsc', 'cfCla', 'cfWin', 'swCfLogo', 'swCfAnim', 'swCfEco', 'swCfDicas', 'stCfInteg', 'stCfTermos', 'btCfTermos', 'btCfGuia', 'btCfPasta', 'btCfPc', 'btCfInteg', 'btCfRest', 'stCfVersao', 'pnlTermos', 'cbTermos', 'btLerTermos', 'btRaioX', 'btRaioXT', 'btTrGrandes', 'btTrReparar', 'btTrPlacar', 'btTrConfig', 'btPlacar', 'btAquec', 'btConfig', 'pgDrivers', 'btVoltarDr', 'stDrSub', 'drLista', 'btDrInstalar', 'drInstalarTxt', 'tkCpuNome', 'tkCpuNt', 'tkCpuClk', 'tkCpuUso', 'tkCpuTemp', 'tkRamTot', 'tkRamUso', 'tkRamVel', 'tkRamCanal', 'tkGpu', 'tkGpuDrv', 'tkGpuDed', 'tkTela', 'tkWin', 'tkUptime', 'tkProc', 'tkDisco', 'tkFans') { $ui[$n] = $win.FindName($n) }
-    # alavanca sol/lua: posicao inicial vem depois (Marcar-Alavanca)
+                   'pgEntrada', 'enLogo', 'imgLogo', 'btEntrar', 'bdEntrar', 'txEntrar', 'icEntrar', 'stVersaoPc', 'enEscolha', 'imgLogoP', 'btTemaE', 'knTemaE', 'icTemaE', 'esJogos', 'esTrabalho', 'btJgGpu', 'btTrGpu', 'btTrRest', 'pgConfig', 'btVoltarC', 'trkCfArea', 'thCfArea', 'cfPerg', 'cfJog', 'cfTrab', 'trkCfTema', 'thCfTema', 'cfEsc', 'cfCla', 'cfWin', 'swCfLogo', 'swCfAnim', 'swCfEco', 'swCfDicas', 'swCfAvisos', 'stCfAvisos', 'stCfInteg', 'stCfTermos', 'btCfTermos', 'btCfGuia', 'btCfPasta', 'btCfPc', 'btCfInteg', 'btCfRest', 'stCfVersao', 'pnlTermos', 'cbTermos', 'btLerTermos', 'btRaioX', 'btRaioXT', 'btTrGrandes', 'btTrReparar', 'btTrPlacar', 'btTrConfig', 'btPlacar', 'btAquec', 'btConfig', 'pgDrivers', 'btVoltarDr', 'stDrSub', 'drLista', 'btDrInstalar', 'drInstalarTxt', 'tkCpuNome', 'tkCpuNt', 'tkCpuClk', 'tkCpuUso', 'tkCpuTemp', 'tkRamTot', 'tkRamUso', 'tkRamVel', 'tkRamCanal', 'tkGpu', 'tkGpuDrv', 'tkGpuDed', 'tkTela', 'tkWin', 'tkUptime', 'tkProc', 'tkDisco', 'tkFans') { $ui[$n] = $win.FindName($n) }
+    # alavanca sol/lua: posicao inicial vem depois
 
     if (Test-Path $ArqIcone) {
         try {
@@ -1243,19 +1272,19 @@ try {
     $hora = (Get-Date).Hour
     $ui.stSaudacao.Text = $(if ($hora -lt 5) { 'Boa madrugada' } elseif ($hora -lt 12) { 'Bom dia' } elseif ($hora -lt 18) { 'Boa tarde' } else { 'Boa noite' }) + '  ·  Acer Nitro 5'
 
-    # barra de titulo da mesma cor do fundo (visual "sem moldura" do Windows 11)
+    # barra de titulo da mesma cor do fundo
     $win.Add_SourceInitialized({
         try {
             $h = (New-Object System.Windows.Interop.WindowInteropHelper $win).Handle
-            $c = $(if ($escuro) { 0x002C1C1A } else { 0x00FFF1ED })   # cor do topo do fundo, em BGR
+            $c = $(if ($escuro) { 0x002C1C1A } else { 0x00FFF1ED })
             $esc = $(if ($escuro) { 1 } else { 0 })
-            [void][OtimizadorNativo]::DwmSetWindowAttribute($h, 20, [ref]$esc, 4)   # titulo com letras claras no escuro
+            [void][OtimizadorNativo]::DwmSetWindowAttribute($h, 20, [ref]$esc, 4)
             [void][OtimizadorNativo]::DwmSetWindowAttribute($h, 35, [ref]$c, 4)
             [void][OtimizadorNativo]::DwmSetWindowAttribute($h, 34, [ref]$c, 4)
         } catch { }
     })
 
-    # ---------------- cores e animacoes ----------------
+    # cores e animacoes
     $cor = { param($hex) $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($hex)); $b.Freeze(); $b }
     if ($escuro) { $pretoTxt = & $cor '#F2F2F7'; $verde = & $cor '#30D158'; $laranja = & $cor '#FF9F0A'; $vermelho = & $cor '#FF6961' }
     else { $pretoTxt = & $cor '#1D1D1F'; $verde = & $cor '#248A3D'; $laranja = & $cor '#C93400'; $vermelho = & $cor '#D70015' }
@@ -1298,7 +1327,7 @@ try {
         $b = $ui[$nome]
         if ($pincel -and -not [object]::ReferenceEquals($b.Background, $pincel)) { $b.Background = $pincel }
         $frac = [Math]::Max(0.02, [Math]::Min(1, $frac))
-        if ($script:barras.ContainsKey($nome) -and [Math]::Abs($script:barras[$nome] - $frac) -lt 0.015) { return }   # nada mudou: nao redesenha
+        if ($script:barras.ContainsKey($nome) -and [Math]::Abs($script:barras[$nome] - $frac) -lt 0.015) { return }
         $script:barras[$nome] = $frac
         Animar $b.RenderTransform $propSX $frac 700
     }
@@ -1320,10 +1349,70 @@ try {
     $msgTimer.Interval = [TimeSpan]::FromSeconds(7)
     $msgTimer.Add_Tick({ $msgTimer.Stop(); Animar $ui.stMsg $propOp 0 400 })
     function Mostrar-Msg([string]$t) {
-        $ui.stMsg.Text = $t
+        $ui.stMsg.Text = $t; if ($t -ne 'Aplicando…') { Log-Teste ('   mensagem: ' + $t) }
         $ui.stMsg.BeginAnimation($propOp, $null); $ui.stMsg.Opacity = 0
         Animar $ui.stMsg $propOp 1 250
         $msgTimer.Stop(); $msgTimer.Start()
+    }
+    # Janelinha "Antes de começar"
+    function Perguntar-Antes([string]$chave, [string]$titulo, [string]$faz, [string]$naoMexe, [string]$nota, [string]$botao = 'Continuar') {
+        if (-not $script:cfg.Avisos -or (@($script:cfg.Pular) -contains $chave)) { return $true }
+        $esc = $script:tema -eq 'ESCURO'
+        $cor = { param($c) (New-Object Windows.Media.BrushConverter).ConvertFromString($c) }
+        $fundo = & $cor $(if ($esc) { '#1C1C1E' } else { '#FFFFFF' }); $txt = & $cor $(if ($esc) { '#F5F5F7' } else { '#1D1D1F' })
+        $cinzaD = & $cor $(if ($esc) { '#A1A1A6' } else { '#6E6E73' }); $caixa = & $cor $(if ($esc) { '#2C2C2E' } else { '#F2F3F7' })
+        $azulD = & $cor '#2878FF'
+        $d = New-Object Windows.Window
+        $d.Owner = $win; $d.WindowStartupLocation = 'CenterOwner'; $d.WindowStyle = 'None'; $d.ResizeMode = 'NoResize'
+        $d.SizeToContent = 'Height'; $d.Width = 440; $d.Background = $fundo; $d.ShowInTaskbar = $false
+        $d.FontFamily = 'Segoe UI'; $d.UseLayoutRounding = $true
+        [Windows.Media.TextOptions]::SetTextFormattingMode($d, 'Ideal')
+        $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '26,22,26,20'
+        $h = New-Object Windows.Controls.TextBlock; $h.Text = $titulo; $h.FontSize = 19; $h.FontWeight = 'SemiBold'; $h.Foreground = $txt
+        [void]$sp.Children.Add($h)
+        $linha = {
+            param($ico, $corIco, $texto)
+            if (-not $texto) { return }
+            $g = New-Object Windows.Controls.Grid; $g.Margin = '0,12,0,0'
+            $c1 = New-Object Windows.Controls.ColumnDefinition; $c1.Width = [Windows.GridLength]::Auto; [void]$g.ColumnDefinitions.Add($c1); [void]$g.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition))
+            $i = New-Object Windows.Controls.TextBlock; $i.Text = [string][char][Convert]::ToInt32($ico, 16); $i.FontFamily = $win.Resources['Icones']; $i.FontSize = 15; $i.Foreground = (& $cor $corIco); $i.Margin = '0,2,12,0'
+            $b = New-Object Windows.Controls.TextBlock; $b.Text = $texto; $b.TextWrapping = 'Wrap'; $b.FontSize = 13.5; $b.LineHeight = 20; $b.Foreground = $txt
+            [Windows.Controls.Grid]::SetColumn($b, 1); [void]$g.Children.Add($i); [void]$g.Children.Add($b); [void]$sp.Children.Add($g)
+        }
+        & $linha 'E946' '#2878FF' $faz
+        & $linha 'E73E' '#30D158' $naoMexe
+        if ($nota) {
+            $bx = New-Object Windows.Controls.Border; $bx.Background = $caixa; $bx.CornerRadius = 12; $bx.Padding = '14,10'; $bx.Margin = '0,16,0,0'
+            $nt = New-Object Windows.Controls.TextBlock; $nt.Text = $nota; $nt.TextWrapping = 'Wrap'; $nt.FontSize = 12.5; $nt.LineHeight = 18; $nt.Foreground = $cinzaD
+            $bx.Child = $nt; [void]$sp.Children.Add($bx)
+        }
+        $rod = New-Object Windows.Controls.Grid; $rod.Margin = '0,20,0,0'
+        [void]$rod.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition)); foreach ($k in 1, 2) { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = [Windows.GridLength]::Auto; [void]$rod.ColumnDefinitions.Add($cd) }
+        $cb = New-Object Windows.Controls.CheckBox; $cb.Content = 'Não perguntar de novo'; $cb.Foreground = $cinzaD; $cb.FontSize = 12.5; $cb.VerticalAlignment = 'Center'; $cb.Cursor = 'Hand'
+        $mkBt = {
+            param($texto, $prim)
+            $bt = New-Object Windows.Controls.Button; $bt.Cursor = 'Hand'; $bt.Margin = '8,0,0,0'
+            $tpl = '<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Border x:Name="b" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" CornerRadius="10" Padding="18,9" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger></ControlTemplate.Triggers></ControlTemplate>'
+            $bt.Template = [Windows.Markup.XamlReader]::Parse($tpl)
+            $bt.Background = $(if ($prim) { $azulD } else { $caixa })
+            $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $texto; $tb.FontSize = 13.5; $tb.FontWeight = 'SemiBold'; $tb.Foreground = $(if ($prim) { [Windows.Media.Brushes]::White } else { $txt }); $bt.Content = $tb
+            $bt
+        }
+        $nao = & $mkBt 'Agora não' $false; $sim = & $mkBt $botao $true
+        [Windows.Controls.Grid]::SetColumn($nao, 1); [Windows.Controls.Grid]::SetColumn($sim, 2)
+        [void]$rod.Children.Add($cb); [void]$rod.Children.Add($nao); [void]$rod.Children.Add($sim); [void]$sp.Children.Add($rod)
+        $bd = New-Object Windows.Controls.Border; $bd.Background = $fundo; $bd.BorderThickness = 1; $bd.BorderBrush = (& $cor $(if ($esc) { '#3A3A3C' } else { '#D9DAE0' })); $bd.Child = $sp
+        $d.Content = $bd
+        $script:respAviso = $false
+        $sim.Add_Click({ $script:respAviso = $true; $d.Close() }.GetNewClosure())
+        $nao.Add_Click({ $d.Close() }.GetNewClosure())
+        $d.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Escape') { $s.Close() } })
+        $d.Add_MouseLeftButtonDown({ param($s, $e) try { $s.DragMove() } catch { } })
+        $d.Add_SourceInitialized({ param($s, $e) try { $hw = (New-Object System.Windows.Interop.WindowInteropHelper $s).Handle; $v = 2; [void][OtimizadorNativo]::DwmSetWindowAttribute($hw, 33, [ref]$v, 4) } catch { } })
+        $d.Opacity = 0; $d.Add_ContentRendered({ param($s, $e) Animar $s ([Windows.Window]::OpacityProperty) 1 160 })
+        [void]$d.ShowDialog()
+        if ($script:respAviso -and $cb.IsChecked) { $script:cfg.Pular = @(@($script:cfg.Pular) + $chave | Select-Object -Unique); Salvar-Config }
+        return $script:respAviso
     }
     function Ajustar-Posicao {
         try {
@@ -1337,18 +1426,19 @@ try {
     }
     $script:pagina = 'pgInicio'
     function Ir-Para([string]$nome) {
+        Log-Teste ('tela: ' + ($nome -replace '^pg', ''))
         foreach ($p in 'pgEntrada', 'pgInicio', 'pgPreparar', 'pgTarefa', 'pgInicializacao', 'pgExtras', 'pgJogos', 'pgFaxina', 'pgDuplicados', 'pgDrivers', 'pgConfig') { $ui[$p].Visibility = $(if ($p -eq $nome) { 'Visible' } else { 'Collapsed' }) }
         $script:pagina = $nome
         if ($script:temaPag[$nome] -ne $script:escuroAgora) { Recolorir $ui[$nome]; $script:temaPag[$nome] = $script:escuroAgora }
         Animar-Entrada $ui[$nome] 45
         Ajustar-Posicao
     }
-    # bolinha do vigia "respirando" (so enquanto o vigia esta ligado)
+    # bolinha do vigia "respirando"
     $pulso = New-Object Windows.Media.Animation.DoubleAnimation(0.6, 1.75, (New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(1600))))
     $pulso.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
     $pulsoOp = New-Object Windows.Media.Animation.DoubleAnimation(0.45, 0, (New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(1600))))
     $pulsoOp.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-    # pulso suave a 20 quadros/s (em vez de 60) e PARADO quando o hub esta atras do jogo ou minimizado
+    # pulso suave a 20 quadros/s e PARADO quando o hub esta atras do jogo ou minimizado
     [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($pulso, 20)
     [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($pulsoOp, 20)
     $script:pulsando = $false; $script:querPulso = $false
@@ -1366,7 +1456,7 @@ try {
     $win.Add_Deactivated({ Pulso $script:querPulso })
     $win.Add_StateChanged({ Pulso $script:querPulso })
 
-    # ---------------- thread de fundo para status e acoes rapidas ----------------
+    # thread de fundo para status e acoes rapidas
     $bg = [powershell]::Create()
     $bg.Runspace = [runspacefactory]::CreateRunspace()
     $bg.Runspace.Open()
@@ -1492,7 +1582,7 @@ $r
             if ($ac) {
                 $ui.stFans.Text = ('{0} · {1}' -f $ac.RpmCPU, $ac.RpmGPU)
                 $ui.stAcer.Text = $(if ($ac.Modo) { $ac.Modo } else { '—' })
-                $ui.stVent.Text = $(if ($ac.Ventoinha -eq 'Maximo') { 'Máximo' } elseif ($ac.Ventoinha) { $ac.Ventoinha } else { '—' })
+                $ui.stVent.Text = $(if ($ac.Ventoinha -eq 'Maximo') { 'Máximo' } elseif ($ac.Ventoinha -eq 'Personalizado') { 'Nível fixo' } elseif ($ac.Ventoinha) { $ac.Ventoinha } else { '—' }); if ($script:fanTipo -eq 'Acer' -and $ac.Ventoinha -and $script:fanVisto -ne $ac.Ventoinha) { Marcar-Fan $ac.Ventoinha ($null -ne $script:fanVisto); $script:fanVisto = $ac.Ventoinha }
             } else { $ui.stAcer.Text = 'indisponível' }
         }
         if ($script:primeiraVez) {
@@ -1513,7 +1603,7 @@ $r
         Enfileirar $codigo $null $fim
     }
 
-    # ---------------- tarefas longas (cada uma na sua thread) ----------------
+    # tarefas longas
     $script:tarefa = $null
     $tarefaTimer = New-Object System.Windows.Threading.DispatcherTimer
     $tarefaTimer.Interval = [TimeSpan]::FromMilliseconds(150)
@@ -1530,6 +1620,7 @@ $r
     })
     function Rodar-Tarefa([string]$titulo, [string]$carregando, [string]$codigo, $arg, [scriptblock]$fim) {
         if ($script:tarefa) { return }
+        $script:inicioTarefa = Get-Date; Log-Teste ('   começou: ' + $titulo)
         $ui.tfTitulo.Text = $titulo; $ui.tfCarregandoTxt.Text = $carregando
         $ui.tfCarregando.Visibility = 'Visible'; $ui.tfIcone.Visibility = 'Collapsed'
         $ui.tfCard.Visibility = 'Collapsed'; $ui.tfLista.Children.Clear()
@@ -1539,14 +1630,15 @@ $r
         $giro.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
         $ui.tfSpin.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $giro)
         $ps = [powershell]::Create()
-        $ps.Runspace = [runspacefactory]::CreateRunspace(); $ps.Runspace.ApartmentState = 'STA'; $ps.Runspace.Open()   # STA: Lixeira/Shell funcionam
+        $ps.Runspace = [runspacefactory]::CreateRunspace(); $ps.Runspace.ApartmentState = 'STA'; $ps.Runspace.Open()
         [void]$ps.AddScript($codigo); if ($null -ne $arg) { [void]$ps.AddArgument($arg) }
         $script:tarefa = @{ PS = $ps; H = $ps.BeginInvoke(); Fim = $fim }
         $tarefaTimer.Start()
     }
     function Mostrar-Resultado($itens, [string]$final, [bool]$botaoFechar) {
+        if ($script:modoTeste) { $seg = $(if ($script:inicioTarefa) { [int]((Get-Date) - $script:inicioTarefa).TotalSeconds } else { 0 }); Log-Teste ('   resultado de "' + $ui.tfTitulo.Text + '" (' + $seg + ' s):'); foreach ($it in @($itens)) { if ($it) { Log-Teste ('      ' + $(if ($it.S -eq 'aviso') { '[!] ' } else { '' }) + $it.T) } } }
         $temAviso = @($itens | Where-Object { $_ -and $_.S -eq 'aviso' }).Count -gt 0
-        # icone grande: check verde (ou exclamacao laranja) que "salta"
+        # icone grande: check verde que "salta"
         $ui.tfCarregando.Visibility = 'Collapsed'
         $ui.tfIcone.Background = $(if ($temAviso) { Degrade '#FFB340' '#FF8A00' } else { Degrade '#4CD964' '#22A447' })
         $ui.tfIconeG.Text = $(if ($temAviso) { [string][char]0xE7BA } else { [string][char]0xE73E })
@@ -1581,7 +1673,7 @@ $r
         $ui.tfBotoes.Visibility = 'Visible'; $ui.tfBotoes.Opacity = 0; Animar $ui.tfBotoes $propOp 1 400 (220 + $i * 80)
         Ajustar-Posicao
     }
-    # Roda um script antigo do kit sem janela (respostas automaticas) e mostra as linhas importantes
+    # Roda um script antigo do kit sem janela e mostra as linhas importantes
     function Rodar-Script([string]$titulo, [string]$carregando, [string]$arq, [string]$final, [string]$abrirDepois) {
         $cod = "param(`$a) `$global:KitAuto = `$true; & `$a *>&1 | ForEach-Object { [string]`$_ }"
         if ($arq -like '*restaurar*') { $cod = "param(`$a) `$global:KitAuto = `$true; . '" + (Join-Path $PastaScripts 'comum.ps1').Replace("'", "''") + "'; Stop-Vigia -Restaurar; & `$a *>&1 | ForEach-Object { [string]`$_ }" }
@@ -1602,7 +1694,7 @@ Atualizar
         Rodar-Tarefa $titulo $carregando $cod (Join-Path $PastaScripts $arq) $fim
     }
 
-    # ---------------- modo Basico / Avancado ----------------
+    # modo Basico / Avancado
     function Set-ModoHub([string]$m, [bool]$anim = $true) {
         $script:modoHub = $m
         if ($m -eq 'AVANCADO') {
@@ -1617,7 +1709,7 @@ Atualizar
         Ajustar-Posicao
     }
 
-    # ---------------- Preparar para jogar ----------------
+    # Preparar para jogar
     $script:op = @{ Perfil = 'DESEMPENHO'; Ventoinhas = $true; FecharProgramas = $true; FecharLaunchers = $false; AjustesWindows = $true
                     LimparDns = $true; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
     if (Test-Path $ArqOpcoes) {
@@ -1650,7 +1742,7 @@ Atualizar
         }
     }
 
-    # ---------------- Inicializacao do Windows ----------------
+    # Inicializacao do Windows
     function Nome-Bonito([string]$n) {
         $m = [ordered]@{ 'Spotify' = 'Spotify'; 'Discord' = 'Discord'; 'Steam' = 'Steam'; 'Epic' = 'Epic Games'; 'Riot' = 'Riot Client'; 'Roblox' = 'Roblox'
                          'slack' = 'Slack'; 'Teams' = 'Teams'; 'WhatsApp' = 'WhatsApp'; 'EdgeAutoLaunch' = 'Microsoft Edge'; 'Chrome' = 'Chrome'
@@ -1661,9 +1753,19 @@ Atualizar
     function Icone-App([string]$exe) {
         try {
             if ($exe -and (Test-Path -LiteralPath $exe)) {
-                $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
-                $src = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ic.Handle, [Windows.Int32Rect]::Empty, [Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
-                $ic.Dispose(); $src.Freeze()
+                $src = $null
+                try {
+                    if (-not ('OrbisIcone' -as [type])) { Add-Type -Name OrbisIcone -Namespace '' -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern uint PrivateExtractIcons(string f, int i, int cx, int cy, IntPtr[] h, uint[] id, uint n, uint fl); [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);' }
+                    foreach ($tam in 256, 128, 64) {
+                        $h = New-Object IntPtr[] 1; $id = New-Object uint[] 1
+                        if ([OrbisIcone]::PrivateExtractIcons($exe, 0, $tam, $tam, $h, $id, 1, 0) -gt 0 -and $h[0] -ne [IntPtr]::Zero) {
+                            $src = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($h[0], [Windows.Int32Rect]::Empty, [Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+                            [void][OrbisIcone]::DestroyIcon($h[0]); break
+                        }
+                    }
+                } catch { }
+                if (-not $src) { $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($exe); $src = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ic.Handle, [Windows.Int32Rect]::Empty, [Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions()); $ic.Dispose() }
+                $src.Freeze()
                 $img = New-Object Windows.Controls.Image; $img.Source = $src; $img.Width = 30; $img.Height = 30; $img.VerticalAlignment = 'Center'
                 [Windows.Media.RenderOptions]::SetBitmapScalingMode($img, 'HighQuality')
                 return $img
@@ -1710,7 +1812,7 @@ Atualizar
         }
     }
 
-    # ---------------- botoes ----------------
+    # botoes
     $ui.segBasico.Add_Click({ if ($script:modoHub -ne 'BASICO') { Set-ModoHub 'BASICO' } })
     $ui.segAvancado.Add_Click({ if ($script:modoHub -ne 'AVANCADO') { Set-ModoHub 'AVANCADO'; Atualizar } })
     $ui.btJogar.Add_Click({ Abrir-Preparar })
@@ -1724,7 +1826,7 @@ Atualizar
     $ui.btPronto.Add_Click({ Confirmar-Preparar })
     $ui.btTfVoltar.Add_Click({ Ir-Para 'pgInicio'; Atualizar; if ($script:area -eq 'TRABALHO') { Atualizar-Trabalho } })
     $ui.btTfFechar.Add_Click({ $win.Close() })
-    # ---- TEMA AO VIVO: recolore a janela inteira sem fechar nem reabrir ----
+    # TEMA AO VIVO: recolore a janela inteira sem fechar nem reabrir
     $paresTema = [ordered]@{}
     foreach ($k in $MapaEscuro.Keys) { $paresTema[$k] = $MapaEscuro[$k] }
     $paresTema['#248A3D'] = '#30D158'; $paresTema['#C93400'] = '#FF9F0A'
@@ -1753,7 +1855,7 @@ Atualizar
                 if ($b -isnot [Windows.Media.SolidColorBrush]) { continue }
                 if ([Windows.DependencyPropertyHelper]::GetValueSource($el, $dp).BaseValueSource -eq 'Inherited') { continue }
                 $h = Hex-Cor $b.Color
-                # branco de TEXTO, borda ou brilho translúcido fica branco (só fundo de cartão troca)
+                # branco de TEXTO, borda ou brilho translúcido fica branco
                 if ($h -eq '#FFFFFF' -and ($b.Color.A -lt 255 -or $dp.Name -ne 'Background')) { continue }
                 if ($m.ContainsKey($h)) {
                     $c = [Windows.Media.ColorConverter]::ConvertFromString($m[$h]); $c.A = $b.Color.A
@@ -1767,7 +1869,7 @@ Atualizar
             foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($el)) { if ($c -is [Windows.DependencyObject]) { $pilha.Push($c) } }
         }
     }
-    # recolore a moldura (fundo, cabecalho) sem descer nas paginas escondidas, e a pagina atual
+    # recolore a moldura sem descer nas paginas escondidas, e a pagina atual
     function Recolorir-Raiz($raiz, [string]$pag) {
         $paginas = @('pgEntrada', 'pgInicio', 'pgPreparar', 'pgTarefa', 'pgInicializacao', 'pgExtras', 'pgJogos', 'pgFaxina', 'pgDuplicados', 'pgDrivers', 'pgConfig') | Where-Object { $ui[$_] }
         foreach ($p in $paginas) { if ($p -ne $pag) { $ui[$p].Tag = 'pular-tema' } }
@@ -1795,7 +1897,7 @@ Atualizar
             $b = $win.Resources[$k]
             if ($b -is [Windows.Media.SolidColorBrush] -and -not $b.IsFrozen) { $m = Mapa-Tema $script:escuroAgora; $h = Hex-Cor $b.Color; if ($m.ContainsKey($h)) { $b.Color = [Windows.Media.ColorConverter]::ConvertFromString($m[$h]) } }
         }
-        # so a tela visivel agora (rapido); as outras se ajustam quando abrirem (Ir-Para)
+        # so a tela visivel agora; as outras se ajustam quando abrirem
         $script:temaPag = @{}
         Recolorir-Raiz $win.Content $script:pagina
         $png = Join-Path $PastaKit $(if ($script:escuroAgora) { 'app\logo\logo-escuro.png' } else { 'app\logo\logo-claro.png' })
@@ -1814,9 +1916,49 @@ Atualizar
     $ui.segDesemp.Add_Click({ Marcar-Perfil 'DESEMPENHO'; Executar-Acao 'Set-PerfilEnergia DESEMPENHO -Silencioso' 'Desempenho: turbo, modo Desempenho e ventoinhas no máximo.' 'Não consegui ativar o perfil.' })
     $ui.segFresco.Add_Click({ Marcar-Perfil 'FRESCO'; Executar-Acao 'Set-PerfilEnergia FRESCO -Silencioso' 'Fresco: sem turbo e ventoinhas no automático.' 'Não consegui ativar o perfil.' })
     $ui.segNormal.Add_Click({ Marcar-Perfil 'NORMAL'; Executar-Acao 'Set-PlanoNormal' 'Normal: economia e ventoinhas no automático.' 'Não consegui ativar o plano normal.' })
-    $ui.btFanMax.Add_Click({ Executar-Acao 'Set-AcerVentoinhas MAX' 'Ventoinhas no máximo.' 'Não consegui falar com a Acer.' })
-    $ui.btFanAuto.Add_Click({ Executar-Acao 'Set-AcerVentoinhas AUTO' 'Ventoinhas no automático.' 'Não consegui falar com a Acer.' })
-    $ui.btNitro.Add_Click({ try { Start-Process 'shell:AppsFolder\AcerIncorporated.NitroSenseV31_48frkmn4z8aw4!App' } catch { Mostrar-Msg 'Não achei o NitroSense.' } })
+    # ventoinhas: os botoes mudam conforme o que o PC oferece
+    $script:fanTipo = 'Acer'; $script:fanN = 4
+    function Marcar-Fan([string]$v, [bool]$anim = $true) {
+        $i = switch ($v) { 'Maximo' { 3 } 'Personalizado' { $n = 0; try { $n = [int](Get-Content (Join-Path $PastaBackup 'ventoinha-nivel.txt') -ErrorAction Stop) } catch { }; if ($n -ge 70) { 2 } else { 1 } } default { 0 } }
+        Mover-Pilula $ui.thFan $ui.trkFan $i $script:fanN $anim
+    }
+    function Escolher-Fan([int]$i) {
+        if ($script:fanTipo -eq 'Acer' -and $i -in 1, 2) { Set-Content (Join-Path $PastaBackup 'ventoinha-nivel.txt') $(if ($i -eq 1) { 50 } else { 70 }) -Encoding ASCII }
+        Mover-Pilula $ui.thFan $ui.trkFan $i $script:fanN $true
+        $nome = @($ui.fvAuto, $ui.fv50, $ui.fv70, $ui.fvMax)[$i].Tag
+        Executar-Acao ("Set-NivelVentoinha '{0}' {1}" -f $script:fanTipo, $i) ('Ventoinhas: ' + $nome + '.') 'Este computador não aceitou a mudança.'
+    }
+    $ui.fvAuto.Add_Click({ Escolher-Fan 0 }); $ui.fv50.Add_Click({ Escolher-Fan 1 }); $ui.fv70.Add_Click({ Escolher-Fan 2 }); $ui.fvMax.Add_Click({ Escolher-Fan 3 })
+    $ui.fvAuto.Tag = 'Auto'; $ui.fv50.Tag = '50%'; $ui.fv70.Tag = '70%'; $ui.fvMax.Tag = 'Máximo'
+    $ui.btNitro.Add_Click({ if ($script:appFan) { try { Start-Process $script:appFan } catch { Mostrar-Msg 'Não consegui abrir o app do fabricante.' } } })
+    function Configurar-Ventoinhas {
+        Enfileirar 'Get-ControleVentoinha' $null {
+            param($res)
+            $c = @($res | Where-Object { $_ -and $_.PSObject.Properties['Tipo'] })[-1]; if (-not $c) { return }
+            $script:fanTipo = $c.Tipo
+            Log-Teste ('    ventoinhas: ' + $c.Tipo + $(if ($c.Niveis.Count) { ' (' + ($c.Niveis -join ', ') + ')' } else { '' }) + $(if ($c.App) { ' · app: ' + $c.App.Nome } else { '' }))
+            if ($c.App) { $script:appFan = $c.App.Abrir; $ui.txNitro.Text = $c.App.Nome; $ui.btNitro.Visibility = 'Visible' }
+            if ($c.Tipo -eq 'Nenhum') {
+                $ui.trkFan.Parent.Visibility = 'Collapsed'
+                if (-not $c.App) { $ui.secVent.Visibility = 'Collapsed'; $ui.grdVent.Visibility = 'Collapsed' }
+                return
+            }
+            $ui.secVent.Visibility = 'Visible'; $ui.grdVent.Visibility = 'Visible'
+            $ui.secVent.Text = $(switch ($c.Tipo) { 'Windows' { 'Refrigeração' } 'Acer' { 'Ventoinhas' } default { 'Ventoinhas (modo do fabricante)' } })
+            $ui.trkFan.Parent.ToolTip = $c.Dica
+            $bts = @($ui.fvAuto, $ui.fv50, $ui.fv70, $ui.fvMax)
+            $script:fanN = $c.Niveis.Count
+            if ($c.Tipo -ne 'Acer') {
+                for ($k = 0; $k -lt 4; $k++) {
+                    if ($k -lt $script:fanN) { $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $c.Niveis[$k]; $tb.FontWeight = 'SemiBold'; $bts[$k].Content = $tb; $bts[$k].Tag = $c.Niveis[$k]; $bts[$k].Visibility = 'Visible' }
+                    else { $bts[$k].Visibility = 'Collapsed' }
+                }
+                $ui.fvAuto.Parent.Columns = $script:fanN
+            }
+            $script:fanAtual = [int]$c.Atual
+            [void]$win.Dispatcher.BeginInvoke([Action]{ Mover-Pilula $ui.thFan $ui.trkFan $script:fanAtual $script:fanN $false }, [Windows.Threading.DispatcherPriority]::Loaded)
+        }
+    }
     $ui.btInicio.Add_Click({ Abrir-Inicializacao })
     $ui.btJgGuia.Add_Click({ Start-Process notepad.exe (Join-Path $PastaKit 'GUIA-DOS-JOGOS.txt') })
     $ui.btAjuda.Add_Click({ Start-Process notepad.exe (Join-Path $PastaKit 'COMO-USAR.txt') })
@@ -1824,11 +1966,10 @@ Atualizar
     $ui.btDiag.Add_Click({ Rodar-Script 'Diagnóstico' 'Analisando o notebook (leva 1 a 2 minutos)…' 'diagnostico.ps1' 'Relatório aberto no Bloco de Notas.' (Join-Path $PastaKit 'relatorios\relatorio.txt') })
     $ui.btGpu.Add_Click({ Rodar-Script 'Checar GPU' 'Verificando a placa de vídeo…' 'diagnostico-gpu.ps1' 'Relatório aberto no Bloco de Notas.' (Join-Path $PastaKit 'relatorios\relatorio-gpu.txt') })
     $ui.btRestaurar.Add_Click({
-        $r = [System.Windows.MessageBox]::Show('Desfazer TODAS as otimizações do kit e voltar como era antes?', 'Restaurar tudo', 'YesNo', 'Warning')
-        if ($r -eq 'Yes') { Rodar-Script 'Restaurar tudo' 'Voltando tudo como era antes…' 'restaurar.ps1' 'Pronto. Tudo voltou como era antes do kit.' $null }
+        if (Perguntar-Antes 'restaurar' 'Restaurar tudo' 'Desfaz todas as mudanças que o Orbis fez: plano de energia, ajustes do Windows, ventoinhas e o resto, usando as cópias guardadas antes de cada mudança.' 'Seus arquivos e programas ficam como estão. O que foi limpo (temporários, cache) não volta, mas também não faz falta.' 'Depois disso o PC fica como era antes do Orbis. Dá para otimizar de novo quando quiser.' 'Restaurar') { Rodar-Script 'Restaurar tudo' 'Voltando tudo como era antes…' 'restaurar.ps1' 'Pronto. Tudo voltou como era antes do kit.' $null }
     })
 
-    # ---------------- Recursos extras (cada um com a sua alavanca; todos comecam desligados) ----------------
+    # Recursos extras
     $mapaExtras = [ordered]@{ swxAuto = 'Auto'; swxHist = 'Historico'; swxCarga = 'Carga80'; swxPonto = 'PontoRestauracao'; swxSemInt = 'SemInterrupcao' }
     $textosExtras = @{
         'Auto1' = 'Preparar automático ligado: quando um jogo abrir, o notebook se prepara sozinho.'; 'Auto0' = 'Preparar automático desligado.'
@@ -1879,7 +2020,7 @@ Atualizar
     $ui.btxShader.Add_Click({ Rodar-Extra 'Cache de shaders' 'Limpando o cache de shaders…' 'Clear-CacheShaders' 'Pronto.' })
     $ui.btxSaude.Add_Click({ Rodar-Extra 'Saúde da bateria e do SSD' 'Lendo a bateria e o SSD…' 'Get-SaudeBateriaSsd' 'Só leitura: nada foi alterado.' })
     $ui.btxHist.Add_Click({ Rodar-Extra 'Histórico de partidas' 'Lendo o histórico…' 'Get-Historico 8' 'Últimas partidas (mais recente primeiro).' })
-    # resolucao do VALORANT (fica salva em backup\valorant-res.txt)
+    # resolucao do VALORANT
     $arqValRes = Join-Path $PastaBackup 'valorant-res.txt'
     $subsRes = @{ '1280x720' = 'imagem normal (16:9), sem esticar'; '1280x960' = '4:3 esticada, mais nítida; uns FPS a menos'; '1024x768' = 'a que rodou melhor no seu PC (~120 FPS)' }
     $script:valRes = '1024x768'
@@ -1899,7 +2040,7 @@ Atualizar
     })
     $ui.btxValRest.Add_Click({ Rodar-Extra 'Restaurar VALORANT' 'Voltando as configurações do VALORANT…' ("& '" + (Join-Path $PastaScripts 'valorant.ps1').Replace("'", "''") + "' -Restaurar") 'Pronto.' })
 
-    # ================= AREAS: JOGOS | TRABALHO =================
+    # AREAS: JOGOS | TRABALHO
     $ArqArea = Join-Path $PastaBackup 'hub-area.txt'
     $comumTxt = ". '" + (Join-Path $PastaScripts 'comum.ps1').Replace("'", "''") + "'; "
     function Fundo-Area([string]$a) {
@@ -1936,7 +2077,7 @@ Atualizar
     $ui.arTrabalho.Add_Click({ if ($script:area -ne 'TRABALHO') { Set-Area 'TRABALHO' } })
     $ui.trkArea.Add_SizeChanged({ Mover-Pilula $ui.thArea $ui.trkArea $(if ($script:area -eq 'TRABALHO') { 1 } else { 0 }) 2 $false })
 
-    # tarefas de fundo SEM trocar de pagina (ex.: consultar o Windows Update, que demora)
+    # tarefas de fundo SEM trocar de pagina
     $script:fundos = New-Object System.Collections.ArrayList
     $fundoTimer = New-Object System.Windows.Threading.DispatcherTimer
     $fundoTimer.Interval = [TimeSpan]::FromMilliseconds(400)
@@ -1957,7 +2098,7 @@ Atualizar
         $fundoTimer.Start()
     }
 
-    # ---- cartoes do Modo Trabalho ----
+    # cartoes do Modo Trabalho
     $script:updConsultado = $null
     function Atualizar-Trabalho {
         Enfileirar 'Get-StatusTrabalho' $null {
@@ -1978,7 +2119,7 @@ Atualizar
                 $ui.stTrDrvSub.Text = $(if ($r.DriversVelhos -gt 0) { '{0} antigo(s)' -f $r.DriversVelhos } else { 'nenhum antigo' })
             }
         }
-        # Windows Update: consulta 1x por abertura (demora; roda separado para nao travar nada)
+        # Windows Update: consulta 1x por abertura
         if (-not $script:updConsultado) {
             $script:updConsultado = Get-Date
             $ui.stTrUpd.Text = '…'; $ui.stTrUpdSub.Text = 'verificando'
@@ -1993,7 +2134,7 @@ Atualizar
         }
     }
 
-    # ---- FAXINA ----
+    # FAXINA
     function Tam-Txt([double]$b) { if ($b -ge 1GB) { '{0:N1} GB' -f ($b / 1GB) } elseif ($b -ge 1MB) { '{0:N0} MB' -f ($b / 1MB) } else { '0 MB' } }
     $iconesFx = @{ Temp = @('E8B7', 'orange'); Lixeira = @('E74D', 'gray'); Navegadores = @('E774', 'teal'); Erros = @('E7BA', 'red'); Atualizacoes = @('E895', 'blue') }
     function Atualizar-BotaoFaxina {
@@ -2038,10 +2179,18 @@ Atualizar
     $ui.btFxLimpar.Add_Click({
         $ids = @($script:fxCbs | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag.Id })
         if (-not $ids.Count) { return }
-        if ($ids -contains 'Lixeira') {
-            $r = [System.Windows.MessageBox]::Show('A Lixeira vai ser esvaziada de vez (não dá para recuperar depois). Continuar?', 'Deixar o PC em dia', 'YesNo', 'Question')
-            if ($r -ne 'Yes') { return }
+        $explica = @{
+            Temp = '• Arquivos temporários: sobras que programas e instalações deixam para trás.'
+            Lixeira = '• Lixeira: esvazia a Lixeira do Windows.'
+            Navegadores = '• Cache dos navegadores: cópias de sites guardadas para abrir mais rápido.'
+            Erros = '• Relatórios de erro: registros de travamentos com mais de 30 dias.'
+            Atualizacoes = '• Sobras de atualizações: instaladores de atualizações que já foram instaladas.'
         }
+        $faz = 'Vou apagar só isto:' + "`n" + ((@($ids | ForEach-Object { $explica[$_] }) | Where-Object { $_ }) -join "`n")
+        $nota = 'Tudo isso o Windows e os programas recriam sozinhos quando precisam. Os sites podem abrir um pouquinho mais devagar só na primeira vez.'
+        if ($ids -contains 'Lixeira') { $nota = 'O que está na Lixeira some de vez. Se tiver algo lá que você ainda quer, tire antes. ' + $nota }
+        $chaveFx = $(if ($ids -contains 'Lixeira') { 'faxina-lixeira' } else { 'faxina' })
+        if (-not (Perguntar-Antes $chaveFx 'Antes de limpar' $faz 'Seus documentos, fotos, programas, senhas, favoritos e logins dos sites não são tocados.' $nota 'Limpar')) { return }
         Rodar-Tarefa 'Limpando…' 'Apagando só sobras e cache. Pode levar um minuto.' ('param($i) ' + $comumTxt + 'Invoke-Faxina $i') $ids {
             param($res)
             $ui.tfTitulo.Text = 'PC em dia!'
@@ -2051,7 +2200,7 @@ Atualizar
     $ui.btFaxina.Add_Click({ Abrir-Faxina })
     $ui.btVoltarF.Add_Click({ Ir-Para 'pgInicio'; Atualizar-Trabalho })
 
-    # ---- ATUALIZACOES ----
+    # ATUALIZACOES
     $ui.btTrUpd.Add_Click({
         Rodar-Tarefa 'Atualizações' 'Consultando o Windows Update e os drivers (pode levar 1 minuto)…' ($comumTxt + 'Get-RelatorioAtualizacoes') $null {
             param($res)
@@ -2060,8 +2209,7 @@ Atualizar
             if ($pend) {
                 $ui.tfAcaoTxt.Text = 'Instalar agora'; $ui.btTfAcao.Visibility = 'Visible'
                 $script:acaoTf = {
-                    $r = [System.Windows.MessageBox]::Show('Instalar as atualizações do Windows agora? (Drivers não são instalados: eles vêm do fabricante.) Pode levar vários minutos e pedir para reiniciar.', 'Atualizações', 'YesNo', 'Question')
-                    if ($r -ne 'Yes') { return }
+                    if (-not (Perguntar-Antes 'atualizar-windows' 'Atualizar o Windows' 'Baixa e instala as atualizações que o próprio Windows Update está oferecendo.' 'Drivers não entram aqui, e seus arquivos não são mexidos.' 'Pode levar alguns minutos e, no fim, o Windows pode pedir para reiniciar. Dá para continuar usando o PC enquanto isso.' 'Atualizar')) { return }
                     $script:updConsultado = $null
                     Rodar-Tarefa 'Atualizando o Windows…' 'Baixando e instalando. Pode continuar usando o PC.' ($comumTxt + 'Install-AtualizacoesWindows') $null {
                         param($res) Mostrar-Resultado @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] }) 'Pronto.' $false
@@ -2073,7 +2221,7 @@ Atualizar
     })
     $ui.btTfAcao.Add_Click({ if ($script:acaoTf) { $a = $script:acaoTf; $script:acaoTf = $null; & $a } })
 
-    # ---- DUPLICADOS ----
+    # DUPLICADOS
     function Abrir-Duplicados($grupos) {
         $grupos = @($grupos | Where-Object { $_ -and $_.PSObject.Properties['Copias'] })
         if (-not $grupos.Count) { Mostrar-Resultado @([pscustomobject]@{ T = 'Nenhum arquivo duplicado nas suas pastas'; S = 'ok' }) 'Procurei em Área de trabalho, Documentos, Downloads, Imagens, Vídeos e Músicas.' $false; return }
@@ -2114,20 +2262,19 @@ Atualizar
     $ui.btDpMover.Add_Click({
         $cam = @(); foreach ($c in $script:dpCbs) { if ($c.IsChecked) { $cam += $c.Tag.Copias } }
         if (-not $cam.Count) { return }
-        $r = [System.Windows.MessageBox]::Show(('Mover {0} cópia(s) para a Lixeira? O arquivo original de cada um fica onde está.' -f $cam.Count), 'Arquivos duplicados', 'YesNo', 'Question')
-        if ($r -ne 'Yes') { return }
+        if (-not (Perguntar-Antes 'duplicados' 'Mover cópias para a Lixeira' ('Move {0} cópia(s) repetida(s) para a Lixeira.' -f $cam.Count) 'O arquivo original de cada um continua onde está.' 'Nada é apagado de vez: se mudar de ideia, é só abrir a Lixeira e restaurar.' 'Mover')) { return }
         Rodar-Tarefa 'Movendo para a Lixeira…' 'Só as cópias. Dá para recuperar pela Lixeira.' ('param($c) ' + $comumTxt + 'Remove-Duplicados $c') $cam {
             param($res) Mostrar-Resultado @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] }) 'Pronto.' $false
         }
     })
     $ui.btVoltarD.Add_Click({ Ir-Para 'pgInicio' })
 
-    # ---- outras ferramentas do Modo Trabalho ----
+    # outras ferramentas do Modo Trabalho
     $ui.btTrNav.Add_Click({ Rodar-Tarefa 'Navegadores' 'Medindo quanto os navegadores estão gastando…' ($comumTxt + 'Get-RelatorioNavegadores') $null { param($res) Mostrar-Resultado @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] }) 'Medido agora.' $false } })
     $ui.btTrIni.Add_Click({ Abrir-Inicializacao })
     $ui.btTrSaude.Add_Click({ Rodar-Extra 'Saúde da bateria e do SSD' 'Lendo a bateria e o SSD…' 'Get-SaudeBateriaSsd' 'Só leitura: nada foi alterado.' })
 
-    # ---- MEU COMPUTADOR (reconhecimento; roda sozinho na 1a vez) ----
+    # MEU COMPUTADOR
     function Abrir-Computador([bool]$primeira = $false) {
         $tit = $(if ($primeira) { 'Conhecendo o seu computador' } else { 'Meu computador' })
         Rodar-Tarefa $tit 'Lendo processador, memória, placa de vídeo, disco e tela. Só leitura: nada é alterado.' ($comumTxt + 'Get-ResumoComputador -Novo') $null {
@@ -2143,8 +2290,21 @@ Atualizar
             param($res)
             $p = @($res)[-1]; if (-not $p) { return }
             $script:pc = $p
-            if ($p.Modelo) { $ui.stSaudacao.Text = ($ui.stSaudacao.Text -replace '  ·  .*$', '') + '  ·  ' + $(if ($p.Fabricante -match 'Acer') { ($p.Modelo -replace '^AN515-\d+', 'Nitro 5') } else { $p.Modelo }) }
-            if (-not $p.AcerVentoinhas) { $ui.secVent.Visibility = 'Collapsed'; $ui.grdVent.Visibility = 'Collapsed' }
+            Configurar-Ventoinhas
+            if ($script:modoTeste -and -not $script:fichaFeita) {
+                $script:fichaFeita = $true
+                $gp = @($p.Gpus | ForEach-Object { $_.Nome + $(if ($_.Ok) { ' [ok]' } else { ' [com erro]' }) + ' driver ' + $_.Driver }) -join ' | '
+                Log-Teste ('PC: ' + $p.Fabricante + ' ' + $p.Modelo + $(if ($p.Notebook) { ' (notebook)' } else { ' (desktop)' }))
+                Log-Teste ('    ' + $p.Cpu + ' · ' + $p.Nucleos + '/' + $p.Threads + ' · RAM ' + $p.RamGB + ' GB ' + $p.RamMHz + ' MHz ' + $p.Pentes + ' pente(s)' + $(if ($p.DualChannel) { ' dual' } else { ' single' }))
+                Log-Teste ('    placas de vídeo: ' + $gp + ' · principal: ' + $p.GpuPrincipal + ' · classe: ' + $p.ClasseNome)
+                Log-Teste ('    ' + $p.DiscoTipo + ' ' + $p.DiscoGB + ' GB (' + $p.DiscoLivreGB + ' livres) · tela ' + $p.TelaLargura + 'x' + $p.TelaAltura + ' ' + $p.TelaHz + ' Hz · ' + $p.Windows)
+                Log-Teste ('    controle Acer: ' + [bool]$p.AcerVentoinhas + ' · limite de carga: ' + [bool]$p.LimiteCarga + ' · escala da tela: ' + [int]($escalaTela * 100) + '% · animação a ' + $hzTela + ' quadros')
+            }            if ($p.Modelo) { $ui.stSaudacao.Text = ($ui.stSaudacao.Text -replace '  ·  .*$', '') + '  ·  ' + $(if ($p.Fabricante -match 'Acer') { ($p.Modelo -replace '^AN515-\d+', 'Nitro 5') } else { $p.Modelo }) }
+            if (-not $p.AcerVentoinhas) {
+                # sem o controle da Acer: somem os cartoes e a alavanca que so funcionam nela
+                foreach ($n in 'stFans', 'stAcer', 'stVent') { $c = $ui[$n]; while ($c -and $c -isnot [Windows.Controls.ContentControl]) { $c = $c.Parent }; if ($c) { $c.Visibility = 'Collapsed'; $c.Parent.Columns = 1; $c.Parent.Children[0].Margin = '0' } }
+                $ui.swVent.IsChecked = $false; $ui.swVent.Parent.Visibility = 'Collapsed'
+            }
             $ui.tkCpuNome.Text = [string]$p.Cpu; $ui.tkCpuNome.ToolTip = [string]$p.Cpu
             $ui.tkCpuNt.Text = ('{0} / {1}' -f $p.Nucleos, $p.Threads)
             $ui.tkRamTot.Text = ('{0} GB  ·  {1} pente(s)' -f $p.RamGB, $p.Pentes)
@@ -2163,7 +2323,7 @@ Atualizar
     $ui.btPc.Add_Click({ Abrir-Computador })
     $ui.btTrPc.Add_Click({ Abrir-Computador })
 
-    # ---- MEUS JOGOS ----
+    # MEUS JOGOS
     function Abrir-Jogos {
         $ui.jgLista.Children.Clear(); $ui.cdValorant.Visibility = 'Collapsed'
         $tb = New-Object Windows.Controls.TextBlock; $tb.Text = 'Procurando jogos instalados…'; $tb.Margin = '4,8'; $tb.Foreground = $cinza
@@ -2220,7 +2380,7 @@ Atualizar
     $ui.btVoltarJ.Add_Click({ Ir-Para 'pgInicio' })
     Enfileirar '@(Get-MeusJogos).Count' $null { param($res) $n = @($res)[-1]; if ($n -gt 0) { $ui.stMeusJogosSub.Text = ('{0} jogos reconhecidos  ·  configuração ideal de cada um' -f $n) } }
 
-    # ---- PLACA DE VIDEO (Jogos e Trabalho) ----
+    # PLACA DE VIDEO
     function Abrir-Gpu([string]$area) {
         $cod = "param(`$a) " + $comumTxt + "Get-RelatorioGpu `$a; [pscustomobject]@{ Pode = (Get-SituacaoGpu).Pode; Feito = (Test-Path `$ArqGpuBackup) }"
         Rodar-Tarefa 'Placa de vídeo' 'Vendo quais placas de vídeo o PC tem…' $cod $area {
@@ -2242,14 +2402,14 @@ Atualizar
     $ui.btTrGpu.Add_Click({ Abrir-Gpu 'Trabalho' })
     $ui.btTrRest.Add_Click({ $ui.btRestaurar.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
 
-    # ---- CARTOES CLICAVEIS: mouse em cima = realce azul + leve subida; clique = abre o detalhe ----
+    # CARTOES CLICAVEIS: mouse em cima = realce azul + leve subida
     function Tornar-Clicavel([string]$nomeValor, [string]$dica, [scriptblock]$acao) {
         $c = $ui[$nomeValor]
         while ($c -and $c -isnot [Windows.Controls.ContentControl]) { $c = $c.Parent }
         if (-not $c) { return }
         $c.Cursor = [Windows.Input.Cursors]::Hand; $c.ToolTip = $dica; $c.Tag = $acao
         $tt = New-Object Windows.Media.TranslateTransform; $c.RenderTransform = $tt
-        $c.Add_MouseEnter({ param($s, $e) Animar $s.RenderTransform $propY -2 160 })
+        $c.Add_MouseEnter({ param($s, $e) Animar $s.RenderTransform $propY $subirHover 160 })
         $c.Add_MouseLeave({ param($s, $e) Animar $s.RenderTransform $propY 0 220 })
         $c.Add_MouseLeftButtonUp({ param($s, $e) if (-not $script:tarefa) { & $s.Tag } })
     }
@@ -2300,13 +2460,12 @@ Atualizar
     $ui.btDrInstalar.Add_Click({
         $ids = @($script:drCbs | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag.Id })
         if (-not $ids.Count) { return }
-        $r = [System.Windows.MessageBox]::Show(('Instalar {0} driver(es) pelo Windows Update? Antes, o Orbis cria um ponto de restauração. Pode pedir para reiniciar.' -f $ids.Count), 'Drivers', 'YesNo', 'Question')
-        if ($r -ne 'Yes') { return }
+        if (-not (Perguntar-Antes 'drivers' 'Instalar drivers' ('Instala {0} driver(es) oficiais pelo Windows Update.' -f $ids.Count) 'Antes, o Orbis cria um ponto de restauração do Windows, para dar para voltar se algo não agradar.' 'Durante a instalação a tela pode piscar uma vez, e no fim o Windows pode pedir para reiniciar. É normal.' 'Instalar')) { return }
         Rodar-Tarefa 'Instalando drivers…' 'Baixando e instalando pelo Windows Update.' ('param($i) ' + $comumTxt + 'Install-AtualizacoesDrivers $i') $ids {
             param($res) Mostrar-Resultado @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] }) 'Pronto.' $false
         }
     })
-    $ui.btVoltarDr.Add_Click({ Ir-Para 'pgInicio'; Atualizar-Trabalho })    # Jogos
+    $ui.btVoltarDr.Add_Click({ Ir-Para 'pgInicio'; Atualizar-Trabalho })
     Tornar-Clicavel 'stPerfil' 'Ver detalhes de energia' { Abrir-Relatorio 'Energia' 'Lendo plano de energia e modo Acer…' 'Get-RelatorioEnergia' 'Troque o perfil logo abaixo, em Perfil de energia.' }
     Tornar-Clicavel 'stTomada' 'Ver saúde da bateria' { Rodar-Extra 'Bateria e SSD' 'Lendo a bateria e o SSD…' 'Get-SaudeBateriaSsd' 'Só leitura: nada foi alterado.' }
     Tornar-Clicavel 'stRam' 'Ver o que mais gasta memória' { Abrir-Relatorio 'Memória' 'Vendo quem gasta mais memória…' "Get-TopProcessos 'RAM'" 'Medido agora.' }
@@ -2320,22 +2479,20 @@ Atualizar
     Tornar-Clicavel 'stTrDisco' 'Liberar espaço' { Abrir-Faxina }
     Tornar-Clicavel 'stTrLixo' 'Ver e limpar o lixo' { Abrir-Faxina }
 
-    # ---- FERRAMENTAS NOVAS ----
+    # FERRAMENTAS NOVAS
     $ui.btRaioX.Add_Click({ Abrir-Relatorio 'Raio-X do PC' 'Olhando o que está pesando agora (processador, memória, disco, calor, energia)…' 'Get-RaioX' 'Sentiu o PC lento? Rode o Raio-X na hora: ele mostra o motivo daquele momento.' })
     $ui.btRaioXT.Add_Click({ $ui.btRaioX.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
     $ui.btTrGrandes.Add_Click({ Abrir-Relatorio 'Arquivos grandes' 'Procurando os maiores arquivos nas suas pastas (só leitura)…' 'Get-ArquivosGrandes' 'O Orbis não apaga nada aqui: você decide o que fazer com cada arquivo.' })
     $ui.btTrReparar.Add_Click({
-        $r = [System.Windows.MessageBox]::Show('Reparar o Windows usa as ferramentas oficiais da Microsoft (DISM e SFC) para conferir e consertar arquivos do sistema. Leva de 10 a 30 minutos e precisa de internet. Seus arquivos não são mexidos. Começar?', 'Reparar o Windows', 'YesNo', 'Question')
-        if ($r -eq 'Yes') { Abrir-Relatorio 'Reparar o Windows' 'Conferindo os arquivos do Windows (10 a 30 minutos; pode usar o PC enquanto isso)…' 'Invoke-RepararWindows' 'Pronto. Reinicie para terminar.' }
+        if (Perguntar-Antes 'reparar' 'Reparar o Windows' 'Usa as ferramentas oficiais da Microsoft (DISM e SFC) para conferir os arquivos do sistema e consertar os que estiverem estragados.' 'Seus arquivos, fotos e programas não são mexidos.' 'Leva de 10 a 30 minutos e usa a internet. Pode continuar usando o PC enquanto isso.' 'Começar') { Abrir-Relatorio 'Reparar o Windows' 'Conferindo os arquivos do Windows (10 a 30 minutos; pode usar o PC enquanto isso)…' 'Invoke-RepararWindows' 'Pronto. Reinicie para terminar.' }
     })
     $ui.btTrPlacar.Add_Click({ Abrir-Relatorio 'Placar do PC' 'Medindo processador e disco (uns 10 segundos)…' 'Invoke-Placar' 'Rode antes e depois de otimizar para ver a diferença real.' })
     $ui.btPlacar.Add_Click({ $ui.btTrPlacar.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
     $ui.btAquec.Add_Click({
-        $r = [System.Windows.MessageBox]::Show('O teste coloca o processador em carga total por 40 segundos para ver se ele perde velocidade por calor ou por limite de energia. É seguro (como abrir um jogo pesado). Deixe o notebook na tomada. Começar?', 'Teste de calor', 'YesNo', 'Question')
-        if ($r -eq 'Yes') { Abrir-Relatorio 'Teste de calor' 'Processador em carga total por 40 s, medindo velocidade e temperatura…' 'Test-Aquecimento 40' 'Se perdeu velocidade por calor, limpeza das ventoinhas resolve na maioria das vezes.' }
+        if (Perguntar-Antes 'teste-calor' 'Teste de calor' 'Deixa o processador trabalhando no máximo por 40 segundos e mede se ele perde velocidade por calor.' 'É como abrir um jogo pesado por um instante: nada é alterado no PC.' 'As ventoinhas vão acelerar e fazer barulho durante o teste. Se for notebook, deixe na tomada.' 'Começar') { Abrir-Relatorio 'Teste de calor' 'Processador em carga total por 40 s, medindo velocidade e temperatura…' 'Test-Aquecimento 40' 'Se perdeu velocidade por calor, limpeza das ventoinhas resolve na maioria das vezes.' }
     })
 
-    # ---- CONFIGURACOES (backup\hub-config.json) ----
+    # CONFIGURACOES
     function Marcar-Config([bool]$anim) {
         $c = $script:cfg
         Mover-Pilula $ui.thCfArea $ui.trkCfArea $(switch ($c.Abrir) { 'JOGOS' { 1 } 'TRABALHO' { 2 } default { 0 } }) 3 $anim
@@ -2344,7 +2501,7 @@ Atualizar
     function Mudar-Config([string]$k, $v) { $script:cfg.$k = $v; Salvar-Config; Marcar-Config $true }
     function Abrir-Config {
         $c = $script:cfg
-        $ui.swCfLogo.IsChecked = [bool]$c.Logo; $ui.swCfAnim.IsChecked = [bool]$c.Anim; $ui.swCfEco.IsChecked = [bool]$c.Eco; $ui.swCfDicas.IsChecked = [bool]$c.Dicas
+        $ui.swCfLogo.IsChecked = [bool]$c.Logo; $ui.swCfAnim.IsChecked = [bool]$c.Anim; $ui.swCfEco.IsChecked = [bool]$c.Eco; $ui.swCfDicas.IsChecked = [bool]$c.Dicas; $ui.swCfAvisos.IsChecked = [bool]$c.Avisos; $np = @($c.Pular).Count; $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' + $(if ($np) { ' (' + $np + ' pulada(s): desligue e ligue para ver todas de novo)' } else { '' })
         $ac = Join-Path $PastaBackup 'termos-aceitos.txt'
         $ui.stCfTermos.Text = $(if (Test-Path $ac) { 'Termos de uso aceitos em ' + ((Get-Content $ac -TotalCount 1) -replace '^aceito ', '') } else { 'Termos de uso ainda não aceitos' })
         $ui.stCfVersao.Text = 'Orbis 1.0  ·  ' + $PastaKit
@@ -2371,6 +2528,7 @@ Atualizar
     $ui.swCfLogo.Add_Click({ $script:cfg.Logo = [bool]$ui.swCfLogo.IsChecked; Salvar-Config })
     $ui.swCfAnim.Add_Click({ $script:cfg.Anim = [bool]$ui.swCfAnim.IsChecked; $script:semAnim = -not $script:cfg.Anim; Salvar-Config })
     $ui.swCfEco.Add_Click({ $script:cfg.Eco = [bool]$ui.swCfEco.IsChecked; $timer.Interval = [TimeSpan]::FromSeconds($(if ($script:cfg.Eco) { 15 } else { 5 })); Salvar-Config })
+    $ui.swCfAvisos.Add_Click({ $script:cfg.Avisos = [bool]$ui.swCfAvisos.IsChecked; if ($script:cfg.Avisos) { $script:cfg.Pular = @(); $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' }; Salvar-Config })
     $ui.swCfDicas.Add_Click({ $script:cfg.Dicas = [bool]$ui.swCfDicas.IsChecked; [Windows.Controls.ToolTipService]::SetIsEnabled($win, $script:cfg.Dicas); Salvar-Config })
     $ui.btCfTermos.Add_Click({ Abrir-Termos })
     $ui.btCfGuia.Add_Click({ try { Start-Process notepad.exe (Join-Path $PastaKit 'COMO-USAR.txt') } catch { } })
@@ -2380,7 +2538,7 @@ Atualizar
     $ui.btCfRest.Add_Click({ $ui.btRestaurar.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
     [Windows.Controls.ToolTipService]::SetIsEnabled($win, [bool]$script:cfg.Dicas)
 
-    # ---- TERMOS DE USO: aceitar na primeira vez ----
+    # TERMOS DE USO: aceitar na primeira vez
     function Abrir-Termos { try { Start-Process notepad.exe (Join-Path $PastaKit 'TERMOS-DE-USO.txt') } catch { } }
     $ArqAceite = Join-Path $PastaBackup 'termos-aceitos.txt'
     $script:termosOk = Test-Path $ArqAceite
@@ -2389,7 +2547,7 @@ Atualizar
         $ui.cbTermos.Add_Click({ $ui.btEntrar.IsEnabled = [bool]$ui.cbTermos.IsChecked; $ui.btEntrar.Opacity = $(if ($ui.cbTermos.IsChecked) { 1 } else { 0.45 }) })
     }
     $ui.btLerTermos.Add_Click({ Abrir-Termos })
-    # ---- TELA DE ENTRADA: logo -> escolha (Jogos | Trabalho) ----
+    # TELA DE ENTRADA: logo -> escolha
     $arqPc = Join-Path $PastaBackup 'computador.json'
     try {
         if (Test-Path $arqPc) { $pj = Get-Content $arqPc -Raw -Encoding UTF8 | ConvertFrom-Json; $ui.stVersaoPc.Text = ('{0} {1}  ·  {2}' -f $pj.Fabricante, $pj.Modelo, $pj.ClasseNome).Trim() }
@@ -2444,12 +2602,37 @@ Atualizar
     if ($inicioDireto) { $ui.pgEntrada.Visibility = 'Collapsed'; $ui.pgInicio.Visibility = 'Visible'; $script:pagina = 'pgInicio'; foreach ($c in $ui.pgInicio.Children) { $c.Opacity = 0 } }
     else { $script:pagina = 'pgEntrada'; if ($script:voltarPara -eq 'ESCOLHA') { Mostrar-Escolha $false; foreach ($c in $ui.enEscolha.Children) { $c.Opacity = 0 } } else { foreach ($c in $ui.enLogo.Children) { $c.Opacity = 0 } } }
 
-    # Status a cada 5 s; parado quando a janela esta minimizada (zero gasto)
+    # Status a cada 5 s; parado quando a janela esta minimizada
     $timer = New-Object System.Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromSeconds($(if ($script:cfg.Eco) { 15 } else { 5 }))
     $timer.Add_Tick({ Atualizar })
     $win.Add_StateChanged({ if ($win.WindowState -eq 'Minimized') { $timer.Stop() } else { Atualizar; $timer.Start() } })
-    $win.Add_ContentRendered({
+    if ($script:modoTeste) {
+        $win.Title += '  (versão de teste)'
+        $script:textoDe = {
+            param($el)
+            $achados = New-Object System.Collections.ArrayList
+            $pilha = New-Object System.Collections.Queue; $pilha.Enqueue($el)
+            while ($pilha.Count -and $achados.Count -lt 2) {
+                $x = $pilha.Dequeue()
+                if ($x -is [Windows.Controls.TextBlock] -and $x.Text -and [int][char]$x.Text[0] -lt 0xE000 -and -not $achados.Contains($x.Text)) { [void]$achados.Add($x.Text) }
+                elseif ($x -is [string] -and $x -and -not $achados.Contains($x)) { [void]$achados.Add($x) }
+                if ($x -is [Windows.DependencyObject]) { foreach ($c in @([Windows.LogicalTreeHelper]::GetChildren($x))) { $pilha.Enqueue($c) } }
+            }
+            (@($achados | Where-Object { ([string]$_).Trim() }) | Select-Object -First 2) -join ' / '
+        }
+        $win.AddHandler([Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Windows.RoutedEventHandler]{
+            param($s, $e)
+            $b = $e.OriginalSource
+            $txt = & $script:textoDe $b
+            if (-not $txt -and $b.Parent) { $txt = & $script:textoDe $b.Parent }
+            if (-not $txt) { $txt = [string]$b.Name }
+            $est = $(if ($b -is [Windows.Controls.Primitives.ToggleButton]) { $(if ($b.IsChecked) { ' -> ligado' } else { ' -> desligado' }) } else { '' })
+            Log-Teste ('clicou: ' + $txt + $est)
+        })
+        $win.Add_Closed({ Log-Teste 'fechou o Orbis'; try { Copy-Item (Join-Path $PastaKit 'relatorios\*.txt') $script:pastaTeste -Force -ErrorAction SilentlyContinue } catch { } })
+        Log-Teste ('===== abriu o Orbis (versão de teste) · ' + (Get-Date -Format 'dd/MM/yyyy'))
+    }    $win.Add_ContentRendered({
         Fundo-Area $script:area
         if ($inicioDireto) {
             # voltou de uma troca de tema: o icone "salta" e os blocos sobem em cascata
@@ -2471,16 +2654,17 @@ Atualizar
         }
         Atualizar; $timer.Start()
         if (-not $script:primeiraAbertura) { Aplicar-Perfil }
-        # aquece a troca de tema quando a janela fica ociosa (a 1a troca deixa de travar)
+        # aquece a troca de tema quando a janela fica ociosa
         [void]$win.Dispatcher.BeginInvoke([Action]{ try { $m = Mapa-Tema $script:escuroAgora; Recolorir $ui.btTema; $script:cacheLogo = @{}; foreach ($q in 'app\logo\logo-escuro.png', 'app\logo\logo-claro.png') { $png = Join-Path $PastaKit $q; if (Test-Path $png) { $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.UriSource = [Uri]$png; $bi.EndInit(); $bi.Freeze(); $script:cacheLogo[$png] = $bi } }; Hex-Cor ([Windows.Media.Colors]::White) | Out-Null } catch { } }, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
     })
     $win.Add_Closed({ $timer.Stop(); $poll.Stop(); $tarefaTimer.Stop() })
     [void]$win.ShowDialog()
     try { $bg.Stop(); $bg.Dispose() } catch { }
-    }   # fim do while (reabre so quando troca o tema)
+    }
 } catch {
     $erro = $_.Exception.Message
     try { Add-Content -Path (Join-Path $PastaKit 'relatorios\log-otimizacao.txt') -Value ("Hub falhou: " + $erro) -Encoding UTF8 } catch { }
+    Log-Teste ('ERRO DO APP: ' + $erro)
     Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PastaScripts 'menu.ps1')) | Out-Null
 } finally {
     if ($temMutex) { try { $mutex.ReleaseMutex() } catch { } }

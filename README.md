@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="app/logo/logo-escuro.png" width="140" alt="Logo do Orbis">
 </p>
 
@@ -40,7 +40,8 @@ O Orbis segue o caminho oposto:
 |---|---|
 | **Preparar para jogar** | Perfil de energia, fecha programas pesados, ajustes do Windows e vigia de temperatura, tudo com alavancas |
 | **Meus jogos** | Reconhece jogos da Steam, Epic, Riot e Roblox, detecta o motor (Unreal, Unity, Source) e sugere a configuração ideal **para este PC** |
-| **Perfis de energia** | Desempenho / Fresco / Normal, com controle de ventoinhas nos notebooks Acer compatíveis |
+| **Perfis de energia** | Desempenho / Fresco / Normal |
+| **Ventoinhas** | Acer: Auto, 50%, 70% e Máximo · Lenovo e ASUS: modos do fabricante · outros PCs: refrigeração do Windows. Só aparece o que o PC aceita, e o app do fabricante (NitroSense, Vantage, Armoury Crate…) ganha atalho quando está instalado |
 | **Teste de calor** | 40 s de carga total para descobrir se o processador perde velocidade por **calor** ou por **limite de energia**, coisa que o Windows não informa |
 | **Placar do PC** | Mini-benchmark de CPU e disco que guarda o histórico para comparar antes e depois |
 | **Modo Avançado** | Painel técnico ao vivo: clock, uso, temperatura, RAM, canais de memória, driver de vídeo, uptime, ventoinhas |
@@ -70,23 +71,30 @@ O Orbis segue o caminho oposto:
 |---|---|---|
 | <img src="docs/prints/05-jogos-claro.png"> | <img src="docs/prints/10-drivers.png"> | <img src="docs/prints/09-configuracoes.png"> |
 
-## Como usar
+## Como baixar e usar (passo a passo)
 
-1. Baixe o repositório (**Code → Download ZIP**) e extraia numa pasta.
-2. Dê dois cliques em **`OTIMIZADOR.bat`**. Na primeira vez ele compila o `Orbis.exe` com o compilador que já vem no Windows (nada é baixado).
-3. Aceite o pedido de administrador do Windows, leia e aceite os [Termos de Uso](TERMOS-DE-USO.txt) e escolha **Jogos** ou **Trabalho**.
+Não precisa saber nada de computador. São 5 passos:
+
+1. Nesta página, clique no botão verde **`<> Code`** e depois em **Download ZIP**.
+2. Abra a pasta **Downloads**, clique com o botão direito no arquivo `orbis-main.zip` e escolha **Extrair tudo…** → **Extrair**.
+3. Na pasta que abriu, dê dois cliques em **`OTIMIZADOR.bat`**.
+   - Se aparecer a tela azul *"O Windows protegeu o computador"*, clique em **Mais informações** → **Executar assim mesmo**. Ela aparece porque o programa é novo, não por ser perigoso.
+   - Na primeira vez ele monta o `Orbis.exe` sozinho, com uma ferramenta que já vem no Windows (nada é baixado da internet). Das próximas vezes, pode abrir direto o **`Orbis.exe`**.
+4. Quando o Windows perguntar se o app pode fazer alterações, clique em **Sim**.
+5. Leia os [Termos de Uso](TERMOS-DE-USO.txt), marque a caixinha, clique em **Entrar** e escolha **Jogos** ou **Trabalho**.
+
+Antes de qualquer coisa importante (limpar, instalar, restaurar), o Orbis mostra uma janelinha explicando o que vai fazer. Se quiser desfazer tudo, use **Restaurar tudo**.
 
 O guia completo está em [COMO-USAR.txt](COMO-USAR.txt).
 
-> Requisitos: Windows 10 ou 11, PowerShell 5.1 (já vem no Windows) e .NET Framework 4.x.
-
+> Requisitos: Windows 10 ou 11. O PowerShell 5.1 e o .NET Framework 4 já vêm no Windows.
 ## Destaques técnicos
 
 - **Interface WPF em PowerShell puro:** XAML carregado com `XamlReader`, animações (`DoubleAnimation` com easing), templates próprios e tema recolorido em tempo de execução, varrendo as árvores visual e lógica e trocando os pincéis por uma tabela claro↔escuro, de forma preguiçosa por página.
 - **Nada trava a janela:** todo trabalho pesado roda em *runspaces* em segundo plano (STA quando precisa de COM/Shell), com fila e `DispatcherTimer` para devolver o resultado à interface.
-- **APIs do Windows:** WMI/CIM (hardware, sensores, contadores de desempenho), **Windows Update Agent COM API** (busca e instalação de drivers), `DwmSetWindowAttribute` (barra de título escura), `SHEmptyRecycleBin`, `Checkpoint-Computer` (pontos de restauração) e a WMI da Acer (ventoinhas).
+- **APIs do Windows:** WMI/CIM (hardware, sensores, contadores de desempenho), **Windows Update Agent COM API** (busca e instalação de drivers), `DwmSetWindowAttribute` (barra de título escura), `SHEmptyRecycleBin`, `Checkpoint-Computer` (pontos de restauração) e as WMI da Acer, Lenovo e ASUS (ventoinhas), com a política de refrigeração do Windows como alternativa em qualquer PC.
 - **Hardware heterogêneo:** um perfil do computador (`Get-PerfilComputador`) decide a classe do PC e quais opções aparecem. Recursos de um fabricante só aparecem quando o hardware responde.
-- **Segurança por padrão:** backups antes de cada mudança, restauração completa, bloqueio de drivers de hardware defeituoso, exclusão de pastas de nuvem e confirmação antes de qualquer ação irreversível.
+- **Segurança por padrão:** backups antes de cada mudança, restauração completa, bloqueio de drivers de hardware defeituoso, exclusão de pastas de nuvem e uma explicação calma antes das ações importantes (que o usuário pode dispensar) e animações na taxa de atualização da tela (60, 120, 144 Hz…).
 
 ## Estrutura
 

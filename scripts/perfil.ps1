@@ -1,9 +1,6 @@
+﻿# Troca o perfil de energia
 param([ValidateSet('DESEMPENHO', 'FRESCO', 'NORMAL')][string]$Perfil = 'DESEMPENHO')
 
-# ============================================================
-#  Troca rapida de perfil de energia (usado pelos botoes do hub).
-#  DESEMPENHO / FRESCO = plano do kit | NORMAL = plano do Windows
-# ============================================================
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 if ($Perfil -eq 'NORMAL') {

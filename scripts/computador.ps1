@@ -1,12 +1,4 @@
-﻿# ============================================================
-#  RECONHECIMENTO DO COMPUTADOR (so leitura; nao muda nada)
-#  Roda na 1a vez que o Otimizador abre e quando voce clica em
-#  "Meu computador". Descobre o que o PC tem e calcula a "classe"
-#  dele, que o resto do kit usa para recomendar configuracoes
-#  (resolucao dos jogos, o que mostrar, o que esconder).
-#  Salva em backup\computador.json.
-#  Dot-source depois do comum.ps1.
-# ============================================================
+﻿# Lê o hardware do PC e monta o plano de otimização
 
 $ArqComputador = Join-Path $PastaBackup 'computador.json'
 
@@ -32,7 +24,7 @@ function Get-PerfilComputador([switch]$Novo) {
         $p.Nucleos = [int]$cpu.NumberOfCores; $p.Threads = [int]$cpu.NumberOfLogicalProcessors
     } catch { }
 
-    # memoria: quantos pentes e se esta em dual-channel (2 canais = placa integrada bem mais rapida)
+    # memoria: quantos pentes e se esta em dual-channel
     try {
         $pentes = @(Get-CimInstance Win32_PhysicalMemory)
         $p.Pentes = $pentes.Count
@@ -50,7 +42,7 @@ function Get-PerfilComputador([switch]$Novo) {
             $ded = $nome -match 'NVIDIA|GeForce|RTX|GTX|Radeon RX|Radeon Pro|Arc A|Arc B'
             $gpus += [pscustomobject]@{ Nome = $nome; Dedicada = $ded; Ok = ($g.Status -eq 'OK' -and $g.ConfigManagerErrorCode -eq 0); Driver = $g.DriverVersion }
         }
-        # placa dedicada que o Windows ve com erro (ou so como "adaptador basico")
+        # placa dedicada que o Windows ve com erro
         foreach ($d in @(Get-PnpDevice -Class Display -PresentOnly -ErrorAction SilentlyContinue)) {
             if ($d.Status -ne 'OK' -and ($d.FriendlyName -match 'NVIDIA|GeForce|Radeon|Basic' -or $d.InstanceId -match 'VEN_10DE|VEN_1002')) {
                 $gpus += [pscustomobject]@{ Nome = $(if ($d.InstanceId -match 'VEN_10DE') { 'Placa NVIDIA' } elseif ($d.InstanceId -match 'VEN_1002') { 'Placa AMD' } else { $d.FriendlyName }); Dedicada = $true; Ok = $false; Driver = '' }
@@ -86,7 +78,7 @@ function Get-PerfilComputador([switch]$Novo) {
     $p.LimiteCarga = $false
     try { $p.LimiteCarga = ($null -ne (Get-Carga80)) } catch { }
 
-    # classe do PC para jogos: 1 = fraco (so placa integrada), 2 = medio, 3 = forte
+    # classe do PC para jogos: 1 = fraco, 2 = medio, 3 = forte
     $classe = 1
     if ($p.GpuDedicadaOk) {
         $classe = 2
@@ -99,7 +91,7 @@ function Get-PerfilComputador([switch]$Novo) {
     return [pscustomobject]$p
 }
 
-# Linhas para a tela "Meu computador": o que foi encontrado + o que o kit vai fazer por causa disso
+# Linhas para a tela "Meu computador"
 function Get-ResumoComputador([switch]$Novo) {
     $p = Get-PerfilComputador -Novo:$Novo
     $r = @()
@@ -124,7 +116,7 @@ function Get-ResumoComputador([switch]$Novo) {
     if ($p.AcerVentoinhas) { $r += [pscustomobject]@{ T = 'Controle das ventoinhas da Acer: disponível'; S = 'ok' } }
     else { $r += [pscustomobject]@{ T = 'Controle de ventoinhas: não disponível neste aparelho (opções escondidas)'; S = 'info' } }
     if ($p.TelaHz -ge 100) { $r += [pscustomobject]@{ T = ('Tela de {0} Hz: nos jogos, limite o FPS perto de {0}' -f $p.TelaHz); S = 'info' } }
-    # ---- plano sob medida: o Orbis se adapta ao que este PC tem ----
+    # plano sob medida: o Orbis se adapta ao que este PC tem
     if ($p.RamGB -lt 8) { $r += [pscustomobject]@{ T = 'Pouca memória: o Orbis vai priorizar fechar programas em segundo plano e aliviar o navegador (é onde mais ganha)'; S = 'aviso' } }
     elseif ($p.RamGB -ge 16) { $r += [pscustomobject]@{ T = 'Memória de sobra: dá para manter o navegador aberto enquanto joga'; S = 'ok' } }
     if ($p.DiscoTipo -match 'HD') { $r += [pscustomobject]@{ T = 'Disco HD (mecânico): menos programas na inicialização e limpeza fazem muita diferença. Um SSD é a melhor troca para este PC'; S = 'aviso' } }

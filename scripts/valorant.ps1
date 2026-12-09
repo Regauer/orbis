@@ -1,13 +1,4 @@
-﻿# ============================================================
-#  OTIMIZAR VALORANT (so com o jogo FECHADO)
-#  Mexe so nos arquivos de configuracao do proprio jogo:
-#  graficos no minimo, sem VSync, tela cheia, resolucao escolhida.
-#  Resolucao 4:3 (ex.: 1280x960) = imagem ESTICADA: alem do jogo, a
-#  escala da tela do Windows passa de 'manter proporcao' para 'esticar'
-#  (so vale fora da resolucao nativa; a area de trabalho nao muda).
-#  Backup na 1a vez em backup\valorant\ ; -Restaurar volta tudo.
-#  Devolve uma lista @{T = texto; S = ok | info | aviso}.
-# ============================================================
+﻿# Configuração recomendada do VALORANT
 param([switch]$Restaurar, [int]$Largura = 1280, [int]$Altura = 720)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -18,7 +9,7 @@ $pastaBk = Join-Path $PastaBackup 'valorant'
 $arqEscala = Join-Path $PastaBackup 'escala-tela.json'
 $chaveCfg = 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Configuration'
 
-# Escala da tela (Windows): 3 = esticar; o padrao do notebook e 4 = manter proporcao (faixas pretas)
+# Escala da tela: 3 = esticar; o padrao do notebook e 4 = manter proporcao
 function Get-ChavesEscala { @(Get-ChildItem $chaveCfg -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Property -contains 'Scaling' }) }
 function Set-EscalaEsticar {
     $orig = @{}; if (Test-Path $arqEscala) { (Get-Content $arqEscala -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $orig[$_.Name] = [int]$_.Value } }
@@ -41,7 +32,7 @@ function Undo-EscalaEsticar {
 }
 $esticada = [Math]::Abs(($Largura / $Altura) - (16 / 9)) -gt 0.05
 
-# ---------- ajustes do Windows so para o VALORANT (aprovados pelo usuario; todos voltam no Restaurar) ----------
+# ajustes do Windows so para o VALORANT
 $arqSist = Join-Path $PastaBackup 'valorant-sistema.txt'
 $arqDef = Join-Path $PastaBackup 'defender-exclusoes.txt'
 $chaveLayers = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
@@ -50,20 +41,20 @@ function Get-ExeValorant { $p = Get-PastaValorant; if (-not $p) { return $null }
 function Set-SistemaValorant {
     $pasta = Get-PastaValorant; $exe = Get-ExeValorant
     if (-not $pasta -or -not $exe) { Resultado 'Não achei a pasta do VALORANT (ajustes do Windows pulados)' 'aviso'; return }
-    # 1) antivirus nao escaneia a pasta do jogo enquanto ele le os arquivos (igual ao Fortnite)
+    # 1) antivirus nao escaneia a pasta do jogo enquanto ele le os arquivos
     try {
         $ja = @(); if (Test-Path $arqDef) { $ja = @(Get-Content $arqDef) }
         if (@((Get-MpPreference).ExclusionPath) -notcontains $pasta) { Add-MpPreference -ExclusionPath $pasta -ErrorAction Stop }
         if ($ja -notcontains $pasta) { Add-Content -Path $arqDef -Value $pasta -Encoding UTF8 }
         Resultado 'Antivírus não escaneia a pasta do VALORANT (o resto do PC continua protegido)'
     } catch { Resultado ('Antivírus: não consegui ajustar (' + $_.Exception.Message + ')') 'aviso' }
-    # 2) o Windows nunca coloca o jogo em "modo economia" (EcoQoS)
+    # 2) o Windows nunca coloca o jogo em "modo economia"
     try {
         & powercfg.exe /powerthrottling disable /path "$exe" 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "powercfg $LASTEXITCODE" }
         Resultado 'Windows não economiza CPU no VALORANT'
     } catch { Resultado ('Economia de energia: não consegui ajustar (' + $_.Exception.Message + ')') 'aviso' }
-    # 3) sem "otimizacao de tela cheia" (tela cheia exclusiva de verdade)
+    # 3) sem "otimizacao de tela cheia"
     try {
         $atual = $null; try { $atual = [string](Get-ItemProperty -Path $chaveLayers -Name $exe -ErrorAction Stop).$exe } catch { }
         if ($atual -notmatch 'DISABLEDXMAXIMIZEDWINDOWEDMODE') {
@@ -114,7 +105,7 @@ if (-not (Test-Path $base)) {
 $arqs = @(Get-ChildItem $base -Recurse -Filter 'GameUserSettings.ini' -ErrorAction SilentlyContinue)
 if ($arqs.Count -eq 0) { Resultado 'Ainda não há configurações do VALORANT. Abra o jogo até o menu e feche.' 'aviso'; return }
 
-# Troca (ou cria) chave=valor dentro de [secao]
+# Troca chave=valor dentro de [secao]
 function Set-Ini([string]$txt, [string]$secao, [string]$chave, [string]$valor) {
     $nl = "`r`n"
     $m = [regex]::Match($txt, '(?m)^\[' + [regex]::Escape($secao) + '\][ \t]*(\r?\n|\z)')
@@ -131,7 +122,7 @@ function Set-Ini([string]$txt, [string]$secao, [string]$chave, [string]$valor) {
 
 $sgu = '/Script/ShooterGame.ShooterGameUserSettings'
 $valores = [ordered]@{
-    # tela: cheia de verdade (menos atraso), resolucao escolhida, sem VSync
+    # tela: cheia de verdade, resolucao escolhida, sem VSync
     'bUseVSync' = 'False'; 'bUseDynamicResolution' = 'False'
     'ResolutionSizeX' = "$Largura"; 'ResolutionSizeY' = "$Altura"
     'LastUserConfirmedResolutionSizeX' = "$Largura"; 'LastUserConfirmedResolutionSizeY' = "$Altura"
@@ -141,7 +132,7 @@ $valores = [ordered]@{
     'bShouldLetterbox' = 'False'; 'bLastConfirmedShouldLetterbox' = 'False'
 }
 $qualidade = [ordered]@{
-    # 0 = Baixo em tudo (o VALORANT grava 3 = Alto na 1a vez). Sao os "numeros" que mais pesam na placa Intel:
+    # 0 = Baixo em tudo. Sao os "numeros" que mais pesam na placa Intel
     'sg.ViewDistanceQuality' = '0'; 'sg.AntiAliasingQuality' = '0'; 'sg.ShadowQuality' = '0'; 'sg.GlobalIlluminationQuality' = '0'
     'sg.ReflectionQuality' = '0'; 'sg.PostProcessQuality' = '0'; 'sg.TextureQuality' = '0'; 'sg.EffectsQuality' = '0'
     'sg.FoliageQuality' = '0'; 'sg.ShadingQuality' = '0'

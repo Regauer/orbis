@@ -1,7 +1,4 @@
-﻿# ============================================================
-#  AJUSTES EXTRAS - opcionais, risco baixo, todos reversiveis
-#  pelo "Restaurar tudo". Cada um pergunta antes.
-# ============================================================
+﻿# Ajustes opcionais do Windows (desligados por padrão)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $ArqDefender = Join-Path $PastaBackup 'defender-exclusoes.txt'
@@ -11,7 +8,7 @@ Log ""
 Log ("===== AJUSTES EXTRAS - " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss") + " =====") "Cyan"
 Write-Host "Cada ajuste explica o que faz e o risco. Responda S ou Enter (pula)." -ForegroundColor Yellow
 
-# ---------- 1) prioridade alta ----------
+# 1) prioridade alta
 Titulo "[1] Prioridade ALTA para os jogos  (risco: baixo)"
 Write-Host "    O Windows passa a abrir Fortnite, Roblox e CS2 sempre em prioridade Alta:"
 Write-Host "    quando a CPU estiver disputada, o jogo vem primeiro. Funciona mesmo com anti-cheat,"
@@ -26,7 +23,7 @@ if (Confirmar "    Aplicar?") {
     Log "    Vale a partir da proxima vez que abrir o jogo." "DarkGray"
 }
 
-# ---------- 2) agendador multimidia ----------
+# 2) agendador multimidia
 Titulo "[2] Agendador de jogos do Windows  (risco: muito baixo)"
 Write-Host "    Ajusta o agendador multimidia (MMCSS) do Windows: reserva menos CPU para tarefas"
 Write-Host "    de fundo (20% -> 10%), marca a categoria 'Games' com prioridade alta e tira o"
@@ -35,7 +32,7 @@ if (Confirmar "    Aplicar?") {
     try {
         $sp = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'
         Set-RegComBackup $sp 'SystemResponsiveness' 10 'DWord'
-        Set-RegComBackup $sp 'NetworkThrottlingIndex' ([int]-1) 'DWord'   # 0xFFFFFFFF = sem limite
+        Set-RegComBackup $sp 'NetworkThrottlingIndex' ([int]-1) 'DWord'
         $g = "$sp\Tasks\Games"
         Set-RegComBackup $g 'GPU Priority' 8 'DWord'
         Set-RegComBackup $g 'Priority' 6 'DWord'
@@ -45,7 +42,7 @@ if (Confirmar "    Aplicar?") {
     } catch { Log ("    ERRO: " + $_.Exception.Message) "Red" }
 }
 
-# ---------- 3) antivirus x pasta do jogo ----------
+# 3) antivirus x pasta do jogo
 Titulo "[3] Antivirus nao escaneia a pasta do Fortnite  (risco: baixo)"
 Write-Host "    O Fortnite lê arquivos enormes enquanto você joga. O Windows Defender escaneando"
 Write-Host "    esses arquivos pode causar travadinhas ao carregar mapa/skins."
@@ -67,7 +64,7 @@ if ($pastas.Count -eq 0) {
     }
 }
 
-# ---------- o que NAO foi feito, de proposito ----------
+# o que NAO foi feito, de proposito
 Titulo "O que este kit NAO faz (e por que)"
 Write-Host "    - Desligar a 'Integridade da Memória': o seu i5 de 11a geração tem suporte de hardware"
 Write-Host "      (MBEC) que deixa essa protecao barata; o ganho seria pequeno e a seguranca cai muito."

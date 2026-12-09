@@ -1,7 +1,4 @@
-﻿# ============================================================
-#  DIAGNOSTICO DA GPU - somente leitura. NAO altera nada.
-#  Investiga a placa NVIDIA (GTX 1650) e gera relatorio-gpu.txt
-# ============================================================
+﻿# Relatório da placa de vídeo
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $Relatorio = Join-Path $PastaRel "relatorio-gpu.txt"
@@ -16,7 +13,7 @@ function Prop([string]$id, [string]$chave) {
 Add-L ("DIAGNOSTICO DA GPU - " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss"))
 Add-L "Somente leitura. Nada e alterado no computador."
 
-# ---------- 1) placas de video ----------
+# 1) placas de video
 Sec "1. PLACAS DE VIDEO (atuais e ja vistas pelo Windows)"
 $todas = @(Get-PnpDevice -Class Display -ErrorAction SilentlyContinue)
 foreach ($d in $todas) {
@@ -29,7 +26,7 @@ $nvPresente = @($nv | Where-Object { $_.Present })
 $nvId = $null
 if ($nv.Count -gt 0) { $nvId = $nv[0].InstanceId }
 
-# ---------- 2) historico e porta PCIe ----------
+# 2) historico e porta PCIe
 Sec "2. HISTORICO DA NVIDIA E DA PORTA PCIe ONDE ELA FICA"
 $portaPresente = $null
 if ($nvId) {
@@ -52,14 +49,14 @@ if ($nvId) {
 }
 Add-L ("Boot atual            : " + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime)
 
-# ---------- 3) drivers ----------
+# 3) drivers
 Sec "3. DRIVERS NVIDIA INSTALADOS"
 $drv = @(Get-WindowsDriver -Online -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -match 'NVIDIA' })
 foreach ($x in $drv) { Add-L ("{0}  v{1}" -f [IO.Path]::GetFileName($x.OriginalFileName), $x.Version) }
 $temDriverVideo = @($drv | Where-Object { $_.OriginalFileName -match 'nv_dispi|nvlt|nvami|nvdm|nvhm' }).Count -gt 0
 if (-not $temDriverVideo) { Add-L "Driver de VIDEO da NVIDIA (nvlddmkm): NAO instalado (so audio/plataforma)." "Yellow" }
 
-# ---------- 4) telas azuis ligadas a video ----------
+# 4) telas azuis ligadas a video
 Sec "4. TELAS AZUIS (BSOD) E DESLIGAMENTOS INESPERADOS"
 $codVideo = @{ '0x00000113' = 'VIDEO_DXGKRNL_FATAL_ERROR (falha grave no sistema de video)'
                '0x00000116' = 'VIDEO_TDR_FAILURE (placa parou de responder)'
@@ -87,7 +84,7 @@ Add-L ("Desligamentos inesperados (Kernel-Power 41): " + $kp.Count + $(if ($kp.C
 $whea = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger' } -MaxEvents 20 -ErrorAction SilentlyContinue)
 Add-L ("Erros de hardware WHEA: " + $whea.Count)
 
-# ---------- 5) firmware ----------
+# 5) firmware
 Sec "5. BIOS / MODELO"
 try {
     $cs = Get-CimInstance Win32_ComputerSystem; $bi = Get-CimInstance Win32_BIOS
@@ -95,7 +92,7 @@ try {
     Add-L ("BIOS  : " + $bi.SMBIOSBIOSVersion + " de " + $bi.ReleaseDate)
 } catch { }
 
-# ---------- 6) veredito ----------
+# 6) veredito
 Sec "6. CONCLUSAO"
 if ($nvPresente.Count -gt 0) {
     $d = $nvPresente[0]

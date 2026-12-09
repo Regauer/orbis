@@ -1,6 +1,4 @@
-﻿# ============================================================
-#  MENU do Otimizador Gamer
-# ============================================================
+﻿# Menu em texto (versão antiga)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 

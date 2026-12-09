@@ -1,8 +1,4 @@
-﻿# ============================================================
-#  LIMPEZA SEGURA - apaga so arquivos temporarios com mais de
-#  2 dias (pastas TEMP). Nao mexe em cache de shaders dos jogos
-#  (apagar isso causa travadinhas), nem em Downloads/Documentos.
-# ============================================================
+﻿# Limpeza de arquivos temporários
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Write-Host "===== LIMPEZA SEGURA =====" -ForegroundColor Cyan
@@ -23,6 +19,6 @@ if (-not (Confirmar "Apagar esses arquivos temporários?")) { Write-Host "Nada a
 
 $ok = 0; $liberado = 0
 foreach ($a in $alvos) {
-    try { $tam = $a.Length; Remove-Item -LiteralPath $a.FullName -Force -ErrorAction Stop; $ok++; $liberado += $tam } catch { }   # em uso: pula
+    try { $tam = $a.Length; Remove-Item -LiteralPath $a.FullName -Force -ErrorAction Stop; $ok++; $liberado += $tam } catch { }
 }
 Write-Host ("Apagados {0} arquivos, {1:N0} MB liberados. (os que estavam em uso foram pulados)" -f $ok, ($liberado / 1MB)) -ForegroundColor Green

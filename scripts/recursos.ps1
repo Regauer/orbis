@@ -1,12 +1,4 @@
-﻿# ============================================================
-#  RECURSOS EXTRAS DO ORBIS (so leitura ou testes seguros)
-#  - Raio-X: por que o PC esta lento AGORA (+ nota de saude)
-#  - Placar: teste rapido de CPU e disco, guardado para comparar antes/depois
-#  - Teste de aquecimento: detecta perda de velocidade por calor/energia
-#  - Arquivos grandes e Reparar o Windows (SFC/DISM, ferramentas da Microsoft)
-#  - Integridade: confere se os arquivos do Orbis foram alterados
-#  Nada aqui envia dados para fora do computador.
-# ============================================================
+﻿# Raio-X, placar, teste de calor, arquivos grandes, reparo e integridade
 
 function It([string]$t, [string]$s = 'ok') { [pscustomobject]@{ T = $t; S = $s } }
 function Get-CpuAgora {
@@ -18,11 +10,11 @@ function Get-TempAgora {
     return $null
 }
 
-# ---------------- RAIO-X ----------------
+# RAIO-X
 function Get-RaioX {
     $r = @(); $nota = 100
     $pc = $null; try { $pc = Get-PerfilComputador } catch { }
-    # processador: quem esta pesando (2 amostras)
+    # processador: quem esta pesando
     $nc = [Environment]::ProcessorCount
     $top = @(Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin '_Total', 'Idle' -and $_.PercentProcessorTime / $nc -gt 15 } | Sort-Object PercentProcessorTime -Descending | Select-Object -First 3)
     foreach ($p in $top) {
@@ -71,10 +63,10 @@ function Get-RaioX {
     return $r
 }
 
-# ---------------- PLACAR (antes/depois) ----------------
+# PLACAR
 $ArqPlacar = Join-Path $PastaKit 'backup\placar.csv'
 function Invoke-Placar {
-    # CPU: quantos calculos SHA-256 em 3 s (1 nucleo) ; disco: gravar e ler 128 MB na pasta do kit
+    # CPU: quantos calculos SHA-256 em 3 s
     $sha = [Security.Cryptography.SHA256]::Create(); $buf = New-Object byte[] 4096; $n = 0
     $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 3000) { [void]$sha.ComputeHash($buf); $n++ }
     $cpu = [int]($n / 300)
@@ -96,7 +88,7 @@ function Invoke-Placar {
     return $r
 }
 
-# ---------------- TESTE DE AQUECIMENTO (throttling) ----------------
+# TESTE DE AQUECIMENTO
 function Test-Aquecimento([int]$Segundos = 40) {
     $nc = [Environment]::ProcessorCount
     $pool = [runspacefactory]::CreateRunspacePool(1, $nc); $pool.Open(); $jobs = @()
@@ -118,7 +110,7 @@ function Test-Aquecimento([int]$Segundos = 40) {
     return $r
 }
 
-# ---------------- ARQUIVOS GRANDES ----------------
+# ARQUIVOS GRANDES
 function Get-ArquivosGrandes([int]$Max = 12) {
     $l = New-Object System.Collections.Generic.List[object]
     foreach ($raiz in (Get-PastasUsuario)) {
@@ -130,7 +122,7 @@ function Get-ArquivosGrandes([int]$Max = 12) {
     return @(It ('Os {0} maiores arquivos somam {1}. Apague ou mova para um HD externo/nuvem o que não precisa' -f $r.Count, (Tamanho-Txt $tot)) 'aviso') + $r
 }
 
-# ---------------- REPARAR O WINDOWS ----------------
+# REPARAR O WINDOWS
 function Invoke-RepararWindows {
     $r = @()
     $d = & DISM.exe /Online /Cleanup-Image /RestoreHealth /NoRestart 2>&1 | Out-String
@@ -144,7 +136,7 @@ function Invoke-RepararWindows {
     return $r
 }
 
-# ---------------- INTEGRIDADE (contra codigo alterado) ----------------
+# INTEGRIDADE
 $ArqAssinaturas = Join-Path $PastaKit 'app\assinaturas.json'
 function Get-ArquivosVerificados { @(Get-ChildItem (Join-Path $PastaKit 'scripts') -Filter *.ps1) + @(Get-Item (Join-Path $PastaKit 'app\lancador.cs')) }
 function New-Assinaturas {

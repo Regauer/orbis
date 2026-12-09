@@ -148,7 +148,9 @@ que precisam de atenção, com o botão "Abrir atualizador".
 ---------------------------------------------------------------------
 4) MODO AVANÇADO - FERRAMENTAS
 ---------------------------------------------------------------------
-  Ventoinhas ............... no máximo / no automático / NitroSense.
+  Ventoinhas ............... Acer: Auto / 50% / 70% / Máximo. Lenovo e ASUS:
+                             modos do fabricante. Outros PCs: refrigeração do
+                             Windows. Só aparece o que o seu PC aceita.
   Inicialização do Windows . alavanca para cada programa que abre
                              sozinho com o Windows.
   Guia dos jogos ........... configurações dentro de cada jogo.
@@ -171,6 +173,11 @@ que precisam de atenção, com o botão "Abrir atualizador".
 
   MODO ESCURO: alavanca sol (claro) / lua (escuro) no canto de cima. Troca
   na hora e o hub lembra. Em Configurações: Escuro, Claro ou Igual ao Windows.
+
+AVISOS
+  Antes de limpar, instalar ou restaurar, uma janelinha explica o que vai
+  acontecer. Marque "Não perguntar de novo" para pular aquela. Em
+  Configurações > "Explicar antes das funções importantes" liga ou desliga todas.
 
   TESTE DE CALOR (Jogos > Ferramentas): 40 s de carga total; mostra se o
   processador perde velocidade por CALOR (limpar ventoinhas) ou por

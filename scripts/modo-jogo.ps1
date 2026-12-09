@@ -1,16 +1,9 @@
-﻿# ============================================================
-#  MODO JOGO (qualquer jogo) - rode antes de abrir o jogo.
-#  Nao altera configuracao permanente nenhuma:
-#   - confere tomada e ativa o plano do kit
-#   - fecha programas em segundo plano (com sua confirmacao)
-#   - espera o jogo abrir, coloca prioridade "Acima do normal"
-#     e fica vigiando temperatura e travamento por calor da CPU
-# ============================================================
+﻿# Prepara o PC quando um jogo abre e desfaz quando fecha
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Write-Host "===== MODO JOGO =====" -ForegroundColor Cyan
 
-# ---------- 1) energia ----------
+# 1) energia
 Titulo "[1] Energia"
 try {
     Add-Type -AssemblyName System.Windows.Forms
@@ -18,7 +11,7 @@ try {
     if ([string]$ps.PowerLineStatus -eq 'Online') { Write-Host "    Notebook na tomada: OK" -ForegroundColor Green }
     else { Write-Host "    ATENÇÃO: NA BATERIA. Ligue o carregador - na bateria o FPS cai muito." -ForegroundColor Red }
 } catch { }
-# Usa o ultimo perfil de jogo escolhido (Desempenho ou Fresco)
+# Usa o ultimo perfil de jogo escolhido
 $perfilJogo = 'DESEMPENHO'
 $arqPerfil = Join-Path $PastaBackup 'perfil-atual.txt'
 if (Test-Path $arqPerfil) { $p0 = (Get-Content $arqPerfil -Raw).Trim(); if ($p0 -eq 'FRESCO') { $perfilJogo = 'FRESCO' } }
@@ -29,19 +22,19 @@ if (Set-PerfilEnergia $perfilJogo -Silencioso) {
     Write-Host "    Não consegui ativar o perfil de energia." -ForegroundColor Yellow
 }
 
-# ---------- 2) programas em segundo plano ----------
+# 2) programas em segundo plano
 Titulo "[2] Programas em segundo plano"
 $jogos = Get-ProcessosDeJogo
-# Fechados a forca (nao guardam trabalho)
+# Fechados a forca
 $forcar = @('wallpaper32', 'wallpaper64', 'webwallpaper32', 'chrome', 'brave', 'msedge', 'firefox', 'opera', 'opera_gx',
             'OneDrive', 'slack', 'WhatsApp', 'WhatsApp.Root', 'ChatGPT', 'GeminiAppLauncher', 'Gemini',
             'ms-teams', 'Teams', 'PhoneExperienceHost', 'Widgets', 'DSATray',
             'IntelGraphicsSoftware', 'IntelGraphicsSoftware.Overlay')
 # Launchers: so fecha se nao for o launcher do jogo que voce vai abrir
 $launchers = @('steam', 'steamwebhelper', 'EpicGamesLauncher', 'EpicWebHelper', 'RiotClientServices', 'RiotClientUx', 'RiotClientUxRender')
-# Fechados com educacao (se houver algo nao salvo, o programa pergunta)
+# Fechados com educacao
 $gentil = @('Code', 'CapCut', 'Notion', 'WINWORD', 'EXCEL', 'POWERPNT')
-# Nunca fecha: Discord (call), anti-cheat, audio, sistema
+# Nunca fecha: Discord, anti-cheat, audio, sistema
 
 # Spotify: pode ficar aberto em "modo leve" para ouvir musica jogando
 $spotifyLeve = $true
@@ -91,7 +84,7 @@ if (Get-Process -Name 'Discord' -ErrorAction SilentlyContinue) {
     Write-Host "    Discord aberto (ok para call). Desligue nele: Overlay de jogo e Aceleracao de hardware." -ForegroundColor Yellow
 }
 
-# ---------- 3) rede e memoria ----------
+# 3) rede e memoria
 Titulo "[3] Rede e memoria"
 try { & ipconfig /flushdns | Out-Null; Write-Host "    Cache de DNS limpo: OK" -ForegroundColor Green } catch { }
 try {
@@ -111,7 +104,7 @@ try {
     Write-Host ("    RAM livre: {0:N1} GB de {1:N1} GB" -f $livre, ($os.TotalVisibleMemorySize / 1MB)) $(if ($livre -lt 4) { 'Yellow' } else { 'Green' })
 } catch { }
 
-# ---------- 4) vigia do jogo ----------
+# 4) vigia do jogo
 Titulo "[4] Vigia do jogo"
 Write-Host "    Abra o jogo agora. Esta janela vai:"
 Write-Host "      - colocar o jogo em prioridade 'Acima do normal' (seguro; nunca 'Tempo real')"
@@ -133,7 +126,7 @@ while ($true) {
             $jogoAtual = $g.ProcessName
         }
     }
-    # Spotify aberto DEPOIS (ou reaberto) tambem fica leve enquanto o jogo roda
+    # Spotify aberto DEPOIS tambem fica leve enquanto o jogo roda
     if ($spotifyLeve -and $jogoAtual) {
         foreach ($s in @(Get-Process -Name 'Spotify' -ErrorAction SilentlyContinue)) {
             if ($spotTratados.Add($s.Id)) { if (Set-ProcessoLeve $s $true) { Write-Host "    Spotify: modo leve ligado" -ForegroundColor Green } }
@@ -158,7 +151,7 @@ while ($true) {
     } catch { }
     if ($jogoAtual) {
         $amostras++
-        # Com o jogo rodando e a CPU ocupada, desempenho abaixo de ~60% do nominal indica limitacao (calor/energia)
+        # Com o jogo rodando e a CPU ocupada
         if ($cpuUso -ge 30 -and $cpuDes -gt 0 -and $cpuDes -lt 60) { $throttle++ }
     }
     $linha = "    [{0:HH:mm:ss}] {1} | CPU uso {2,3}% | clock {3,3}% do nominal | temp {4} C" -f (Get-Date), $(if ($jogoAtual) { $jogoAtual } else { 'aguardando jogo...' }), $cpuUso, $cpuDes, $(if ($t) { $t } else { '?' })

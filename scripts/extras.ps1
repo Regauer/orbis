@@ -1,15 +1,10 @@
-﻿# ============================================================
-#  RECURSOS EXTRAS - cada um tem a sua alavanca no hub
-#  (pagina "Recursos extras"). TODOS comecam DESLIGADOS.
-#  Desligar a alavanca volta como era; "Restaurar tudo" tambem.
-#  E carregado automaticamente no fim do comum.ps1.
-# ============================================================
+﻿# Recursos extras: automático, histórico, ping, bateria 80%
 $ArqExtras       = Join-Path $PastaBackup 'extras.json'
 $ArqHistorico    = Join-Path $PastaBackup 'historico.csv'
 $ArqOpcoesPrep   = Join-Path $PastaBackup 'preparar.json'
 $NomeTarefaVigia = 'Otimizador Gamer - modo automatico'
 
-# ---------- escolhas salvas ----------
+# escolhas salvas
 function Get-Extras {
     $e = [ordered]@{ Auto = $false; Historico = $false; Carga80 = $false; PontoRestauracao = $false; SemInterrupcao = $false }
     if (Test-Path $ArqExtras) {
@@ -22,7 +17,7 @@ function Save-Extra([string]$Nome, [bool]$Valor) {
     New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null
     ($e | ConvertTo-Json) | Set-Content -Path $ArqExtras -Encoding UTF8
 }
-# Escolhas do "Preparar para jogar" (as mesmas alavancas do hub)
+# Escolhas do "Preparar para jogar"
 function Get-OpcoesPreparar {
     $o = @{ Perfil = 'DESEMPENHO'; Ventoinhas = $true; FecharProgramas = $true; FecharLaunchers = $false; AjustesWindows = $true
             LimparDns = $true; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
@@ -32,7 +27,7 @@ function Get-OpcoesPreparar {
     return $o
 }
 
-# Liga/desliga um recurso. Devolve $true se deu certo (ultimo item da saida).
+# Liga/desliga um recurso. Devolve $true se deu certo
 function Set-Extra([string]$Nome, [bool]$Ligar) {
     $ok = $true
     switch ($Nome) {
@@ -43,7 +38,7 @@ function Set-Extra([string]$Nome, [bool]$Ligar) {
     if ($ok) { Save-Extra $Nome $Ligar }
     return [bool]$ok
 }
-# Estado real de tudo (para a pagina do hub)
+# Estado real de tudo
 function Get-ExtrasEstado {
     $e = Get-Extras
     $c = Get-Carga80
@@ -53,9 +48,7 @@ function Get-ExtrasEstado {
     return $e
 }
 
-# ---------- 1) PREPARAR AUTOMATICO ----------
-# Uma tarefa do Windows abre o vigia escondido quando voce entra na conta.
-# Ele fica esperando (0,1% de CPU) e prepara sozinho quando um jogo abre.
+# 1) PREPARAR AUTOMATICO
 function Set-ModoAutomatico([bool]$Ligar) {
     try {
         if ($Ligar) {
@@ -72,14 +65,14 @@ function Set-ModoAutomatico([bool]$Ligar) {
         } else {
             Unregister-ScheduledTask -TaskName $NomeTarefaVigia -Confirm:$false -ErrorAction SilentlyContinue
             $v = Get-VigiaEstado
-            # so para o vigia se ele estiver apenas esperando (no meio de um jogo ele termina sozinho)
+            # so para o vigia se ele estiver apenas esperando
             if ($v -and $v.Vivo -and $v.Espera -and -not $v.Jogo -and -not $v.Preparado) { Stop-Vigia }
         }
         return $true
     } catch { return $false }
 }
 
-# ---------- 2) HISTORICO DE PARTIDAS ----------
+# 2) HISTORICO DE PARTIDAS
 function Add-Historico($s) {
     New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null
     if (-not (Test-Path $ArqHistorico)) { Set-Content -Path $ArqHistorico -Value 'Data;Jogo;Minutos;TempMedia;TempMax;MinQuente;ClockGHz' -Encoding UTF8 }
@@ -107,8 +100,8 @@ function Get-Historico([int]$Max = 8) {
     }
 }
 
-# ---------- 3) LIMITE DE CARGA 80% (recurso oficial da Acer, o mesmo do NitroSense) ----------
-function Get-Carga80 {   # $true / $false ; $null = este notebook nao tem
+# 3) LIMITE DE CARGA 80%
+function Get-Carga80 {
     try {
         $i = Get-CimInstance -Namespace root/WMI -ClassName BatteryControl -ErrorAction Stop | Select-Object -First 1
         $r = Invoke-CimMethod -InputObject $i -MethodName GetBatteryHealthControlStatus -Arguments @{ uBatteryNo = [byte]1; uFunctionQuery = [byte]1; uReserved = [byte[]](0, 0) } -ErrorAction Stop
@@ -125,7 +118,7 @@ function Set-Carga80([bool]$Ligar) {
     } catch { return $false }
 }
 
-# ---------- 4) PONTO DE RESTAURACAO (no maximo 1 por semana, antes de preparar) ----------
+# 4) PONTO DE RESTAURACAO
 function New-PontoRestauracaoKit {
     $ult = $null
     try { $ult = Get-ComputerRestorePoint -ErrorAction Stop | Where-Object { $_.Description -like 'Otimizador Gamer*' -or $_.Description -like 'Antes do Otimizador*' } | ForEach-Object { $_.ConvertToDateTime($_.CreationTime) } | Sort-Object | Select-Object -Last 1 } catch { }
@@ -137,10 +130,7 @@ function New-PontoRestauracaoKit {
     } catch { return 'erro' }
 }
 
-# ---------- 5) JOGO SEM INTERRUPCAO ----------
-#  - o Windows Update nao reinicia sozinho com voce logado (as atualizacoes continuam chegando)
-#  - "horario ativo" 10h as 4h (o Windows nao reinicia nesse horario)
-#  - atualizacoes baixam so da Microsoft (sem enviar para outros PCs) e no maximo 50% da internet em segundo plano
+# 5) JOGO SEM INTERRUPCAO
 $ValoresSemInterrupcao = @(
     @('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', 'NoAutoRebootWithLoggedOnUsers', 1),
     @('HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'SmartActiveHoursState', 0),
@@ -175,9 +165,7 @@ function Set-SemInterrupcao([bool]$Ligar) {
     } catch { return $false }
 }
 
-# ---------- FERRAMENTAS (so rodam quando voce clica) ----------
-# Teste de ping: mede de verdade (nao "reduz" nada). ICMP para o roteador/internet
-# e tempo de conexao TCP para os servidores da Amazon onde o Fortnite roda.
+# FERRAMENTAS
 function Test-PingJogos([int]$Vezes = 15) {
     $alvos = @()
     $gw = $null; try { $gw = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop | Sort-Object RouteMetric | Select-Object -First 1).NextHop } catch { }
@@ -216,8 +204,7 @@ function Test-PingJogos([int]$Vezes = 15) {
     [pscustomobject]@{ T = 'Variação acima de 15 ms ou qualquer perda = jogue mais perto do roteador ou use cabo.'; S = 'info' }
 }
 
-# Limpa o cache de shaders (resolve travadinhas depois de atualizar driver ou jogo).
-# O jogo recria sozinho; as primeiras partidas podem dar umas travadinhas enquanto isso.
+# Limpa o cache de shaders
 function Clear-CacheShaders {
     $jogos = Get-ProcessosDeJogo
     $abertos = @([System.Diagnostics.Process]::GetProcesses() | Where-Object { $jogos.Contains($_.ProcessName) })
@@ -241,7 +228,7 @@ function Clear-CacheShaders {
     [pscustomobject]@{ T = 'Nas primeiras partidas o jogo recria o cache (pode travar um pouco no começo).'; S = 'info' }
 }
 
-# Saude da bateria e do SSD (so le, nao muda nada)
+# Saude da bateria e do SSD
 function Get-SaudeBateriaSsd {
     $x = Join-Path $env:TEMP 'og-bateria.xml'
     try {

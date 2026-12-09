@@ -1,11 +1,4 @@
-﻿# ============================================================
-#  MODO TRABALHO - manutencao do dia a dia (docs, navegador, IA)
-#  Faxina (temporarios, lixeira, cache dos navegadores, relatorios
-#  de erro, cache de atualizacao), atualizacoes do Windows e dos
-#  drivers, arquivos duplicados e navegadores mais leves.
-#  Nada aqui apaga documento seu: duplicados vao para a LIXEIRA.
-#  Dot-source depois do comum.ps1.
-# ============================================================
+﻿# Funções do Modo Trabalho: faxina, atualizações, duplicados, drivers
 
 function Item-T([string]$t, [string]$s = 'ok') { [pscustomobject]@{ T = $t; S = $s } }
 function Tamanho-Txt([double]$b) {
@@ -21,7 +14,7 @@ function Soma-Pasta([string]$p, [int]$dias = 0) {
     return $s
 }
 function Limpar-Pasta([string]$p, [int]$dias = 0) {
-    # apaga ARQUIVOS (os em uso sao pulados) e depois as subpastas vazias; a pasta em si fica
+    # apaga ARQUIVOS e depois as subpastas vazias; a pasta em si fica
     if (-not $p -or -not (Test-Path -LiteralPath $p)) { return 0 }
     $lim = (Get-Date).AddDays(-$dias); $liberado = 0
     foreach ($f in @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue)) {
@@ -34,7 +27,7 @@ function Limpar-Pasta([string]$p, [int]$dias = 0) {
     return $liberado
 }
 
-# ---------------- navegadores: so as pastas de CACHE (nunca senhas, historico, cookies ou abas) ----------------
+# navegadores: so as pastas de CACHE
 $Navegadores = @(
     @{ Nome = 'Google Chrome'; Proc = 'chrome'; Base = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data') }
     @{ Nome = 'Microsoft Edge'; Proc = 'msedge'; Base = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data') }
@@ -59,7 +52,7 @@ function Get-PastasCacheNavegador($n) {
     return @($r | Where-Object { Test-Path -LiteralPath $_ })
 }
 
-# ---------------- FAXINA ----------------
+# FAXINA
 $PastasErros = @((Join-Path $env:LOCALAPPDATA 'CrashDumps'), (Join-Path $env:ProgramData 'Microsoft\Windows\WER\ReportArchive'),
                  (Join-Path $env:ProgramData 'Microsoft\Windows\WER\ReportQueue'), (Join-Path $env:SystemRoot 'Minidump'), (Join-Path $env:SystemRoot 'LiveKernelReports'))
 $PastaDO = Join-Path $env:SystemRoot 'ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache'
@@ -73,7 +66,7 @@ function Get-TamanhoLixeira {
     } catch { return @{ B = 0; N = 0 } }
 }
 
-# Mede o que da para limpar (nao apaga nada)
+# Mede o que da para limpar
 function Get-ItensFaxina {
     $r = @()
     $tmp = (Soma-Pasta $env:TEMP 1) + (Soma-Pasta (Join-Path $env:SystemRoot 'Temp') 1)
@@ -105,7 +98,7 @@ function Invoke-Faxina([string[]]$Ids) {
                 $lx = Get-TamanhoLixeira
                 try { Clear-RecycleBin -Force -ErrorAction Stop } catch { }
                 if ((Get-TamanhoLixeira).N -gt 0) {
-                    # plano B: a funcao do proprio Windows (todas as unidades, sem perguntar, sem som)
+                    # plano B: a funcao do proprio Windows
                     try { if (-not ('OrbisLixeira' -as [type])) { Add-Type -Name OrbisLixeira -Namespace '' -MemberDefinition '[DllImport("shell32.dll", CharSet=CharSet.Unicode)] public static extern int SHEmptyRecycleBin(IntPtr h, string root, uint flags);' }; [void][OrbisLixeira]::SHEmptyRecycleBin([IntPtr]::Zero, $null, 7) } catch { }
                 }
                 $dep = Get-TamanhoLixeira; $b = [Math]::Max(0, $lx.B - $dep.B); $total += $b
@@ -135,8 +128,7 @@ function Invoke-Faxina([string[]]$Ids) {
     return $res
 }
 
-# ---------------- ATUALIZACOES ----------------
-# Windows: so atualizacoes de programa (nunca drivers: drivers vem do fabricante; e a NVIDIA com defeito nao pode voltar)
+# ATUALIZACOES
 function Get-StatusAtualizacoes {
     $r = @{ Pendentes = -1; Lista = @(); UltimaDias = -1; Reiniciar = $false; Erro = '' }
     try {
@@ -159,7 +151,7 @@ function Get-StatusDrivers {
     $prob = @()
     foreach ($d in @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Status -in 'Error', 'Degraded' })) {
         $nome = [string]$d.FriendlyName
-        if ($d.Class -eq 'Display' -and $p -and $p.GpuDedicadaDefeito) { continue }   # defeito de hardware ja conhecido
+        if ($d.Class -eq 'Display' -and $p -and $p.GpuDedicadaDefeito) { continue }
         $prob += $(if ($nome) { $nome } else { $d.InstanceId })
     }
     $velhos = @()
@@ -189,7 +181,7 @@ function Get-RelatorioAtualizacoes {
     }
     return $r
 }
-# Instala as atualizacoes de PROGRAMA do Windows (sem drivers e sem as "opcionais/preview")
+# Instala as atualizacoes de PROGRAMA do Windows
 function Install-AtualizacoesWindows {
     $r = @()
     try {
@@ -215,7 +207,7 @@ function Install-AtualizacoesWindows {
     return $r
 }
 
-# ---------------- STATUS RAPIDO (cartoes do Modo Trabalho) ----------------
+# STATUS RAPIDO
 function Get-StatusTrabalho {
     $r = @{}
     try { $v = Get-Volume -DriveLetter ($env:SystemDrive.TrimEnd(':')); $r.LivreGB = $v.SizeRemaining / 1GB; $r.TotalGB = $v.Size / 1GB } catch { }
@@ -225,8 +217,7 @@ function Get-StatusTrabalho {
     return $r
 }
 
-# ---------------- ARQUIVOS DUPLICADOS ----------------
-# Procura nas pastas do usuario. Arquivos so na nuvem (OneDrive) sao pulados para nao baixar nada.
+# ARQUIVOS DUPLICADOS
 function Get-PastasUsuario {
     $l = @()
     foreach ($k in 'Desktop', 'MyDocuments', 'MyPictures', 'MyVideos', 'MyMusic') { try { $l += [Environment]::GetFolderPath($k) } catch { } }
@@ -242,15 +233,15 @@ function Get-HashParcial([string]$f, [int]$n = 65536) {
     } catch { return $null } finally { if ($fs) { $fs.Dispose() } }
 }
 function Find-Duplicados([int]$MinKB = 100, [int]$MaxArquivos = 40000) {
-    $pular = 0x1000 -bor 0x4 -bor 0x400000 -bor 0x40000   # offline, sistema, so-na-nuvem (OneDrive): nunca forca download
+    $pular = 0x1000 -bor 0x4 -bor 0x400000 -bor 0x40000
     $porTam = @{}; $n = 0
-    # varre pasta por pasta: uma pasta protegida (ex.: atalho antigo "Meus Videos") e pulada sem parar o resto
+    # varre pasta por pasta: uma pasta protegida e pulada sem parar o resto
     $pilha = New-Object System.Collections.Stack
     foreach ($raiz in Get-PastasUsuario) { $pilha.Push((New-Object IO.DirectoryInfo $raiz)) }
     while ($pilha.Count -and $n -lt $MaxArquivos) {
         $d = $pilha.Pop()
         if ($d.Name -in 'node_modules', '.git', 'AppData', '$RECYCLE.BIN') { continue }
-        try { foreach ($s in $d.GetDirectories()) { if (-not (([int]$s.Attributes) -band 0x400)) { $pilha.Push($s) } } } catch { continue }   # 0x400 = atalho/juncao: nao segue
+        try { foreach ($s in $d.GetDirectories()) { if (-not (([int]$s.Attributes) -band 0x400)) { $pilha.Push($s) } } } catch { continue }
         try { $arqs = $d.GetFiles() } catch { continue }
         foreach ($i in $arqs) {
             if ($i.Length -lt $MinKB * 1KB -or (([int]$i.Attributes) -band $pular)) { continue }
@@ -270,14 +261,14 @@ function Find-Duplicados([int]$MinKB = 100, [int]$MaxArquivos = 40000) {
             foreach ($i in $cand) { try { $h = (Get-FileHash -LiteralPath $i.FullName -Algorithm SHA256 -ErrorAction Stop).Hash; if (-not $porHash[$h]) { $porHash[$h] = @() }; $porHash[$h] += $i } catch { } }
             foreach ($g in $porHash.Values) {
                 if ($g.Count -lt 2) { continue }
-                $ord = @($g | Sort-Object CreationTime, { $_.FullName.Length })   # o mais antigo fica (e o "original")
+                $ord = @($g | Sort-Object CreationTime, { $_.FullName.Length })
                 $grupos += [pscustomobject]@{ Nome = $ord[0].Name; Tam = $ord[0].Length; Fica = $ord[0].FullName; Copias = @($ord | Select-Object -Skip 1 | ForEach-Object { $_.FullName }); Sobra = $ord[0].Length * ($ord.Count - 1) }
             }
         }
     }
     return @($grupos | Sort-Object Sobra -Descending)
 }
-# Manda as copias para a LIXEIRA (da para recuperar)
+# Manda as copias para a LIXEIRA
 function Remove-Duplicados([string[]]$Caminhos) {
     Add-Type -AssemblyName Microsoft.VisualBasic
     $ok = 0; $b = 0; $falhas = 0
@@ -285,7 +276,7 @@ function Remove-Duplicados([string[]]$Caminhos) {
         try {
             $t = (Get-Item -LiteralPath $c -ErrorAction Stop).Length
             [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($c, 'OnlyErrorDialogs', 'SendToRecycleBin')
-            if (Test-Path -LiteralPath $c) { $falhas++; continue }   # conferido: saiu mesmo
+            if (Test-Path -LiteralPath $c) { $falhas++; continue }
             $ok++; $b += $t
         } catch { $falhas++ }
     }
@@ -295,7 +286,7 @@ function Remove-Duplicados([string[]]$Caminhos) {
     return $r
 }
 
-# ---------------- NAVEGADORES ----------------
+# NAVEGADORES
 function Get-RelatorioNavegadores {
     $r = @()
     $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize
@@ -316,14 +307,14 @@ function Get-RelatorioNavegadores {
     return $r
 }
 function Open-DesempenhoNavegador {
-    # abre a pagina de desempenho do navegador mais usado agora (ou do padrao)
+    # abre a pagina de desempenho do navegador mais usado agora
     foreach ($x in @(@('chrome', 'chrome://settings/performance'), @('msedge', 'edge://settings/system'), @('brave', 'brave://settings/performance'))) {
         if (Get-Process -Name $x[0] -ErrorAction SilentlyContinue) { try { Start-Process $x[0] $x[1]; return } catch { } }
     }
     foreach ($x in @(@('chrome', 'chrome://settings/performance'), @('msedge', 'edge://settings/system'))) { try { Start-Process $x[0] $x[1] -ErrorAction Stop; return } catch { } }
 }
 
-# ---------------- telas de detalhe (abertas ao clicar nos cartoes) ----------------
+# telas de detalhe
 function Get-RelatorioDrivers {
     $r = @()
     $p = $null; try { $p = Get-PerfilComputador } catch { }
@@ -375,8 +366,7 @@ function Get-RelatorioEnergia {
     return $r
 }
 
-# ---------------- DRIVERS pelo Windows Update (o Orbis procura sozinho) ----------------
-# Bloqueia sempre: NVIDIA/GeForce e placa de video com defeito (instalar travaria o PC).
+# DRIVERS pelo Windows Update
 function Get-AtualizacoesDrivers {
     $p = $null; try { $p = Get-PerfilComputador } catch { }
     $eqApo = Test-Path (Join-Path $env:ProgramFiles 'EqualizerAPO')
@@ -405,7 +395,7 @@ function Install-AtualizacoesDrivers([string[]]$Ids) {
         $col = New-Object -ComObject Microsoft.Update.UpdateColl
         foreach ($u in $res.Updates) {
             if ($Ids -notcontains [string]$u.Identity.UpdateID) { continue }
-            if ("$($u.Title) $($u.DriverManufacturer) $($u.DriverModel)" -match 'NVIDIA|GeForce') { continue }   # nunca, mesmo se pedirem
+            if ("$($u.Title) $($u.DriverManufacturer) $($u.DriverModel)" -match 'NVIDIA|GeForce') { continue }
             if (-not $u.EulaAccepted) { try { $u.AcceptEula() } catch { } }
             [void]$col.Add($u)
         }

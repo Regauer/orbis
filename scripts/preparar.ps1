@@ -1,8 +1,4 @@
-﻿# ============================================================
-#  PREPARAR PARA JOGAR (sem janela, sem perguntas)
-#  Chamado pelo hub com as escolhas das alavancas. Devolve uma
-#  lista de resultados @{T = texto; S = ok | info | aviso}.
-# ============================================================
+﻿# Preparar para jogar: aplica as alavancas escolhidas
 param([hashtable]$Op)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -16,7 +12,7 @@ function Lista-Nomes($nomes) {
 }
 $jogos = Get-ProcessosDeJogo
 
-# 0) ponto de restauracao semanal (alavanca em "Recursos extras"; nunca no modo automatico)
+# 0) ponto de restauracao semanal
 if (-not $Op.Auto -and (Get-Extras).PontoRestauracao) {
     switch (New-PontoRestauracaoKit) {
         'criado'  { Resultado 'Ponto de restauração do Windows criado' }
@@ -34,7 +30,7 @@ if (Get-AcerWmi) {
     else { [void](Set-AcerVentoinhas AUTO); Resultado 'Ventoinhas no automático' 'info' }
 }
 
-# 2) ajustes do Windows (permanentes, com backup)
+# 2) ajustes do Windows
 if ($Op.AjustesWindows) {
     $a = Invoke-AjustesWindows
     if ($a.Erros -eq 0) { Resultado 'Ajustes do Windows para jogos ativos' } else { Resultado ('Ajustes do Windows: ' + $a.Erros + ' não aplicados') 'aviso' }
@@ -57,7 +53,7 @@ if ($Op.FecharProgramas) {
 }
 if ($Op.FecharLaunchers) {
     $l = @(Get-Process -Name $AppsLaunchers -ErrorAction SilentlyContinue)
-    # VALORANT/LoL precisam do Riot Client aberto o tempo todo: fechar derruba a partida
+    # VALORANT/LoL precisam do Riot Client aberto o tempo todo
     if (Get-Process -Name 'VALORANT*', 'League of Legends', 'LeagueClient*' -ErrorAction SilentlyContinue) { $l = @($l | Where-Object { $_.ProcessName -notlike 'Riot*' }) }
     if ($l.Count) {
         $nomes = @($l | ForEach-Object { $NomesApps[$_.ProcessName] })
@@ -80,7 +76,7 @@ switch ($Op.Spotify) {
 # 5) rede
 if ($Op.LimparDns) { try { & ipconfig /flushdns | Out-Null; Resultado 'Cache de internet (DNS) limpo' } catch { } }
 
-# 6) vigia escondido (no modo automatico quem chamou ja e o vigia)
+# 6) vigia escondido
 $querVigia = $Op.Prioridade -or $Op.Temperatura -or $Op.VoltarNormal -or ($Op.Spotify -eq 'LEVE')
 if ($Op.Auto) { }
 elseif ($querVigia) {

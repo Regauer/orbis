@@ -1,13 +1,6 @@
-﻿# ============================================================
-#  MEUS JOGOS - reconhece os jogos instalados e mostra a melhor
-#  configuracao para ESTE computador (classe 1 = so placa integrada,
-#  2 = intermediario, 3 = forte; vem do reconhecimento do PC).
-#  Jogos que o kit nao conhece: ele descobre o motor do jogo
-#  (Unreal, Unity, Source) e da as dicas certas para ele.
-#  Dot-source depois do comum.ps1 e do computador.ps1.
-# ============================================================
+﻿# Encontra os jogos instalados
 
-# Dicas por jogo. C1/C2/C3 = classe do PC. Aplicar = o kit sabe mexer nos arquivos do jogo.
+# Dicas por jogo. C1/C2/C3 = classe do PC. Aplicar = o kit sabe mexer nos arquivos do jogo
 $BaseJogos = [ordered]@{
     'VALORANT' = @{ Aplicar = 'valorant'; Tipo = 'tiro competitivo'
         C1 = @('Resolução 1024x768 esticada (a que rodou melhor aqui: ~120 FPS)', 'Tudo no Baixo, Renderização multithread LIGADA', 'Vinheta, Bloom, Distorção e Sombras desligados', 'Limitar FPS sempre: desligado; nos menus: 60')

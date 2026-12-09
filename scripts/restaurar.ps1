@@ -1,7 +1,4 @@
-﻿# ============================================================
-#  RESTAURAR - desfaz tudo que o OTIMIZAR alterou (versao nova
-#  e antiga do kit), usando os arquivos da pasta "backup".
-# ============================================================
+﻿# Desfaz tudo o que o Orbis mudou
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Write-Host "===== RESTAURAR =====" -ForegroundColor Cyan
@@ -10,7 +7,7 @@ if (-not (Test-Path $PastaBackup)) { Write-Host "Não existe pasta de backup. Na
 if (-not (Confirmar "Desfazer as otimizacoes do kit?")) { Write-Host "Cancelado. Nada foi alterado." -ForegroundColor Yellow; return }
 $tudoOk = $true
 
-# ---------- 1) plano de energia ----------
+# 1) plano de energia
 Titulo "[1] Plano de energia..."
 try {
     $voltou = $false
@@ -33,7 +30,7 @@ try {
     }
 } catch { Write-Host ("    ERRO: " + $_.Exception.Message) -ForegroundColor Red; $tudoOk = $false }
 
-# ---------- 2) registro ----------
+# 2) registro
 Titulo "[2] Configuracoes de jogo do Windows e mouse..."
 if (-not $MesmoUsuario) {
     Write-Host "    Pulado (elevado com outra conta). Rode logado na sua conta." -ForegroundColor Yellow; $tudoOk = $false
@@ -58,7 +55,7 @@ if (-not $MesmoUsuario) {
     }
 } else { Write-Host "    Sem backup de registro; nada a fazer." -ForegroundColor DarkGray }
 
-# ---------- 3) inicializacao ----------
+# 3) inicializacao
 Titulo "[3] Programas da inicializacao..."
 $chaveAprov = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 if ($MesmoUsuario -and (Test-Path $ArqInicializacao)) {
@@ -78,7 +75,7 @@ if ($MesmoUsuario -and (Test-Path $ArqInicializacao)) {
     }
 } else { Write-Host "    Nada a fazer." -ForegroundColor DarkGray }
 
-# ---------- 3b) NitroSense e antivirus ----------
+# 3b) NitroSense e antivirus
 Titulo "[3b] NitroSense e antivirus..."
 if (Get-AcerWmi) {
     $okA = (Set-AcerModo EQUILIBRADO) -and (Set-AcerVentoinhas AUTO)
@@ -92,7 +89,7 @@ if (Test-Path $arqDef) {
     }
 } else { Write-Host "    Nenhuma exclusao de antivirus feita pelo kit." -ForegroundColor DarkGray }
 
-# ---------- 3c) Wi-Fi ----------
+# 3c) Wi-Fi
 $arqW = Join-Path $PastaBackup 'wifi-original.txt'
 if (Test-Path $arqW) {
     Titulo "[3c] Wi-Fi..."
@@ -113,7 +110,7 @@ if (Test-Path $arqW) {
     } catch { Write-Host ("    ERRO no Wi-Fi: " + $_.Exception.Message) -ForegroundColor Red; $tudoOk = $false }
 }
 
-# ---------- 3d) recursos extras e VALORANT ----------
+# 3d) recursos extras e VALORANT
 Titulo "[3d] Recursos extras..."
 try {
     if (Get-ScheduledTask -TaskName $NomeTarefaVigia -ErrorAction SilentlyContinue) {
@@ -134,7 +131,7 @@ if (Test-Path (Join-Path $PastaBackup 'gpu-preferencias.json')) {
     foreach ($r in @(Undo-GpuPreferencias)) { Write-Host ("    " + $r.T) -ForegroundColor $(if ($r.S -eq 'aviso') { 'Yellow' } else { 'Green' }); if ($r.S -eq 'aviso') { $tudoOk = $false } }
 }
 
-# ---------- 4) Fortnite ----------
+# 4) Fortnite
 Titulo "[4] Configuracao do Fortnite..."
 $ini = Join-Path $LocalApp 'FortniteGame\Saved\Config\WindowsClient\GameUserSettings.ini'
 if (-not (Test-Path $ArqIniOriginal)) {
@@ -149,7 +146,7 @@ if (-not (Test-Path $ArqIniOriginal)) {
     } catch { Write-Host ("    ERRO: " + $_.Exception.Message) -ForegroundColor Red; $tudoOk = $false }
 } else { Write-Host "    Fortnite mantido como esta." -ForegroundColor Gray }
 
-# ---------- 5) arquiva o backup (so se tudo voltou) ----------
+# 5) arquiva o backup
 if ($tudoOk) {
     try {
         $novoNome = "backup-restaurado-" + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -159,5 +156,7 @@ if ($tudoOk) {
 } else {
     Write-Host ""; Write-Host "Alguma parte ficou pendente; o backup foi MANTIDO para você rodar o Restaurar de novo." -ForegroundColor Yellow
 }
+# refrigeracao: volta a politica do Windows e o modo do fabricante ao normal
+try { Reset-Ventoinhas; Write-Host "    Refrigeração de volta ao normal." -ForegroundColor Green } catch { }
 Write-Host ""
-Write-Host "===== RESTAURAÇÃO CONCLUIDA =====" -ForegroundColor Green
+Write-Host "===== RESTAURAÇÃO CONCLUÍDA =====" -ForegroundColor Green

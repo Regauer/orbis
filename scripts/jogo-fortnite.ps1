@@ -1,10 +1,6 @@
+﻿# Configuração recomendada do Fortnite
 param([Parameter(Mandatory = $true)][string]$Ini)
 
-# ============================================================
-#  Ajuste do Fortnite (GameUserSettings.ini) - chamado pelo otimizar.ps1
-#  Faz backup antes. Tela cheia, VSync off e 1280x720 mantendo a
-#  mesma carga 3D (o HUD fica mais leve para a placa integrada).
-# ============================================================
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 

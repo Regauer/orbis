@@ -1,6 +1,4 @@
 ﻿# Desenha o icone do Otimizador: fundo branco, planeta preto e um foguete
-# que vem de tras, passa pela frente e sobe para o canto superior direito.
-# Gera app\otimizador.ico (16..256) e app\otimizador.png (256).
 param([string]$Saida = $PSScriptRoot, [switch]$Fundo)
 Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = 'Stop'
@@ -35,12 +33,12 @@ function Novo-Desenho([int]$S) {
     }
     function Arco([double]$de, [double]$ate) { $l = @(); for ($t = $de; $t -le $ate; $t += 2) { $l += Ponto $t }; [Drawing.PointF[]]$l }
 
-    # parte de tras (sai por tras do planeta, lado esquerdo de cima)
+    # parte de tras
     $penP = New-Object Drawing.Pen $preto, $esp; $penP.StartCap = 'Round'; $penP.EndCap = 'Round'; $penP.LineJoin = 'Round'
     $g.DrawLines($penP, (Arco 200 262))
     # planeta por cima da parte de tras
     $g.FillEllipse((New-Object Drawing.SolidBrush $preto), $cx - $pr, $cy - $pr, 2 * $pr, 2 * $pr)
-    # parte da frente: passa na frente do planeta (borda branca) e sobe em curva ate o foguete
+    # parte da frente: passa na frente do planeta e sobe em curva ate o foguete
     $l = @(); for ($tt = 196; $tt -ge 0; $tt -= 2) { $l += Ponto $tt }
     $a0 = $l[-1]
     $alvo = New-Object Drawing.PointF 192, 72

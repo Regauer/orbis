@@ -1,15 +1,9 @@
-﻿# ============================================================
-#  AJUSTES DO WINDOWS PARA JOGOS (sem perguntas; pode rodar
-#  quantas vezes quiser: o valor original so e salvo na 1a vez
-#  e tudo volta com "Restaurar tudo").
-#  Junta o que era o "Otimizar o Windows" e os "Ajustes extras".
-#  Dot-source depois do comum.ps1 e chame Invoke-AjustesWindows.
-# ============================================================
+﻿# Ajustes do Windows para jogos, todos com backup
 
 function Invoke-AjustesWindows {
     $feitos = 0; $erros = 0
 
-    # 1) Windows do usuario: Modo de Jogo, sem gravacao, mouse consistente, visual leve
+    # 1) Windows do usuario
     if ($MesmoUsuario) {
         $hkcu = @(
             @('HKCU:\Software\Microsoft\GameBar', 'AutoGameModeEnabled', 1),
@@ -45,12 +39,12 @@ function Invoke-AjustesWindows {
         } catch { $erros++ }
     }
 
-    # 2) Prioridade Alta fixa (o Windows aplica sozinho quando o jogo abre, mesmo sem o vigia)
+    # 2) Prioridade Alta fixa
     $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
     $exes = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($v in $JogosConhecidos.Values) { foreach ($p in $v) { [void]$exes.Add($p) } }
     foreach ($j in (Get-JogosInstalados)) { if ($j.Processo) { [void]$exes.Add($j.Processo) } }
-    foreach ($x in @('javaw', 'Minecraft.Windows')) { [void]$exes.Remove($x) }   # javaw = qualquer programa Java
+    foreach ($x in @('javaw', 'Minecraft.Windows')) { [void]$exes.Remove($x) }
     foreach ($e in $exes) {
         if ($e -match 'Launcher|Crash|Helper') { continue }
         try {
@@ -61,7 +55,7 @@ function Invoke-AjustesWindows {
         } catch { $erros++ }
     }
 
-    # 3) Agendador multimidia do Windows (MMCSS) com foco em jogos
+    # 3) Agendador multimidia do Windows com foco em jogos
     try {
         $sp = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'
         $vals = @(@($sp, 'SystemResponsiveness', 10, 'DWord'), @($sp, 'NetworkThrottlingIndex', [int]-1, 'DWord'),
@@ -74,7 +68,7 @@ function Invoke-AjustesWindows {
         $feitos++
     } catch { $erros++ }
 
-    # 4) Antivirus nao escaneia a pasta do Fortnite durante o jogo (o resto do PC continua protegido)
+    # 4) Antivirus nao escaneia a pasta do Fortnite durante o jogo
     try {
         $arqDef = Join-Path $PastaBackup 'defender-exclusoes.txt'
         $ja = @(); if (Test-Path $arqDef) { $ja = @(Get-Content $arqDef) }
@@ -85,8 +79,7 @@ function Invoke-AjustesWindows {
         $feitos++
     } catch { $erros++ }
 
-    # 5) Teclado: desliga os ATALHOS de acessibilidade (Shift 5x, segurar Shift 8s, Num Lock 5s)
-    #    que abrem janelas no meio do jogo. Os recursos continuam disponiveis nas Configuracoes.
+    # 5) Teclado: desliga os ATALHOS de acessibilidade
     if ($MesmoUsuario) {
         foreach ($a in 'HKCU:\Control Panel\Accessibility\StickyKeys', 'HKCU:\Control Panel\Accessibility\Keyboard Response', 'HKCU:\Control Panel\Accessibility\ToggleKeys') {
             try {
@@ -97,9 +90,7 @@ function Invoke-AjustesWindows {
         }
     }
 
-    # 6) Wi-Fi com menos picos de ping (backup em wifi-original.txt; "Restaurar tudo" desfaz)
-    #    roaming no minimo = menos varreduras em segundo plano; 5 GHz preferido;
-    #    sem agrupar pacotes; sem economia de energia no radio.
+    # 6) Wi-Fi com menos picos de ping
     $wifiReiniciado = $false
     try {
         $wifi = Get-NetAdapter -Physical -ErrorAction Stop | Where-Object { $_.NdisPhysicalMedium -eq 9 -or $_.InterfaceDescription -match 'Wi-?Fi|Wireless' } | Select-Object -First 1

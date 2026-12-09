@@ -1,7 +1,4 @@
-﻿# ============================================================
-#  COMUM - funcoes compartilhadas pelos scripts do kit.
-#  Carregado com:  . (Join-Path $PSScriptRoot 'comum.ps1')
-# ============================================================
+﻿# Funções e caminhos usados por todos os scripts
 
 $ErrorActionPreference = "Continue"
 $PastaKit    = Split-Path -Parent $PSScriptRoot
@@ -12,7 +9,7 @@ New-Item -ItemType Directory -Force -Path $PastaRel | Out-Null
 
 $ArqPlanoOriginal = Join-Path $PastaBackup "plano-energia-original.txt"
 $ArqPlanoKit      = Join-Path $PastaBackup "plano-kit.txt"
-$ArqPlanoAntigo   = Join-Path $PastaBackup "plano-fortnite.txt"   # versao antiga do kit
+$ArqPlanoAntigo   = Join-Path $PastaBackup "plano-fortnite.txt"
 $ArqRegistro      = Join-Path $PastaBackup "registro-original.txt"
 $ArqIniOriginal   = Join-Path $PastaBackup "GameUserSettings.ini.original"
 $ArqInicializacao = Join-Path $PastaBackup "inicializacao-desligada.txt"
@@ -31,12 +28,12 @@ function Titulo([string]$t) {
 }
 
 function Confirmar([string]$pergunta) {
-    if ($global:KitAuto) { return $true }   # rodando pelo hub (sem janela): ja confirmado la
+    if ($global:KitAuto) { return $true }
     $r = Read-Host ($pergunta + " (S = sim / Enter = nao)")
     return ($r -match '^\s*[sS]')
 }
 
-# Usuario logado na tela x usuario do processo elevado (HKCU e AppData dependem disso)
+# Usuario logado na tela x usuario do processo elevado
 $script:UsuarioConsole = ""
 try {
     $uc = (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
@@ -53,7 +50,7 @@ if (-not $MesmoUsuario) {
     }
 }
 
-# GUID do plano de energia criado pelo kit (ou $null). Migra o arquivo da versao antiga.
+# GUID do plano de energia criado pelo kit. Migra o arquivo da versao antiga
 function Get-PlanoKit {
     if (-not (Test-Path $ArqPlanoKit) -and (Test-Path $ArqPlanoAntigo)) {
         try { Copy-Item $ArqPlanoAntigo $ArqPlanoKit -Force } catch { }
@@ -66,10 +63,7 @@ function Get-PlanoKit {
     return $null
 }
 
-# ---------- Acer (mesma interface que o NitroSense usa: WMI AcerGamingFunction) ----------
-# Codificacao conferida neste notebook (AN515-57) e igual ao driver acer-wmi do Linux:
-#   Modo (misc 0x0B): 1 = Equilibrado, 4 = Desempenho | Ventoinhas: 0x410009 = auto, 0x820009 = maximo
-# O firmware da Acer continua protegendo a temperatura em qualquer modo.
+# Acer
 $script:AcerWmi = $null
 function Get-AcerWmi {
     if ($null -eq $script:AcerWmi) {
@@ -89,11 +83,17 @@ function Set-AcerModo([ValidateSet('DESEMPENHO', 'EQUILIBRADO')][string]$Modo) {
     $v = if ($Modo -eq 'DESEMPENHO') { 0x040B } else { 0x010B }
     return (Invoke-AcerSet 'SetGamingMiscSetting' $v)
 }
-function Set-AcerVentoinhas([ValidateSet('MAX', 'AUTO')][string]$Modo) {
+# nivel fixo nas duas ventoinhas; 1 = processador, 4 = placa de video
+function Set-AcerVentoinhaNivel([ValidateRange(50, 100)][int]$Pct) {
+    if (-not (Invoke-AcerSet 'SetGamingFanBehavior' 0xC30009)) { return $false }
+    $ok = (Invoke-AcerSet 'SetGamingFanSpeed' (($Pct -shl 8) -bor 1)) -and (Invoke-AcerSet 'SetGamingFanSpeed' (($Pct -shl 8) -bor 4))
+    if ($ok) { try { Set-Content (Join-Path $PastaBackup 'ventoinha-nivel.txt') $Pct -Encoding ASCII } catch { } }
+    return $ok
+}function Set-AcerVentoinhas([ValidateSet('MAX', 'AUTO')][string]$Modo) {
     $v = if ($Modo -eq 'MAX') { 0x820009 } else { 0x410009 }
     return (Invoke-AcerSet 'SetGamingFanBehavior' $v)
 }
-# Le sensores reais da Acer: temperatura da CPU, rotacao das ventoinhas, modo e ventoinhas
+# Le sensores reais da Acer
 function Get-AcerStatus {
     if (-not (Get-AcerWmi)) { return $null }
     $t = Invoke-AcerGet 'GetGamingSysInfo' 0x0101
@@ -104,7 +104,7 @@ function Get-AcerStatus {
     $modo = $null
     if ($null -ne $m -and ($m -band 0xFF) -eq 0) { $modo = switch (($m -shr 8) -band 0xFF) { 0 { 'Silencioso' } 1 { 'Equilibrado' } 4 { 'Desempenho' } 5 { 'Turbo' } 6 { 'Eco' } default { '?' } } }
     $vent = $null
-    if ($null -ne $v -and ($v -band 0xFF) -eq 0) { $vent = if (((($v -shr 8) -band 0x3)) -eq 2) { 'Maximo' } else { 'Auto' } }
+    if ($null -ne $v -and ($v -band 0xFF) -eq 0) { $vent = switch ((($v -shr 8) -band 0x3)) { 2 { 'Maximo' } 3 { 'Personalizado' } default { 'Auto' } } }
     $ok = { param($x) ($null -ne $x -and ($x -band 0xFF) -eq 0) }
     return [pscustomobject]@{
         TempCPU   = $(if (& $ok $t) { [int](($t -shr 8) -band 0xFFFF) } else { $null })
@@ -129,7 +129,7 @@ function Set-RegComBackup([string]$Path, [string]$Nome, $Valor, [ValidateSet('DW
     New-ItemProperty -Path $Path -Name $Nome -Value $Valor -PropertyType $Tipo -Force | Out-Null
 }
 
-# Cria o plano do kit se nao existir (copia do Equilibrado). Retorna o GUID ou $null.
+# Cria o plano do kit se nao existir. Retorna o GUID ou $null
 function New-PlanoKit {
     New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null
     $planoAtual = Get-PlanoAtivo
@@ -152,9 +152,7 @@ function New-PlanoKit {
     return $null
 }
 
-# Aplica um perfil no plano do kit (so valores "na tomada") e ativa.
-#   DESEMPENHO = turbo agressivo | FRESCO = sem turbo (CPU bem mais fria)
-# Retorna $true se deu certo. $Silencioso = nao imprime cada item.
+# Aplica um perfil no plano do kit e ativa
 function Set-PerfilEnergia([ValidateSet('DESEMPENHO', 'FRESCO')][string]$Perfil, [switch]$Silencioso) {
     $plano = New-PlanoKit
     if (-not $plano) { Log "    Nao consegui criar o plano de energia." "Yellow"; return $false }
@@ -162,8 +160,7 @@ function Set-PerfilEnergia([ValidateSet('DESEMPENHO', 'FRESCO')][string]$Perfil,
     $cpu = '54533251-82be-4824-96c1-47b60b740d00'
     $fresco = ($Perfil -eq 'FRESCO')
     if ($fresco) { $boost = '0'; $epp = '50' } else { $boost = '2'; $epp = '20' }
-    # Estado minimo 5% (nao 100%): a CPU descansa entre quadros, esquenta menos e
-    # sobra energia/temperatura para a placa integrada, que fica no mesmo chip.
+    # Estado minimo 5%: a CPU descansa entre quadros, esquenta menos e
     $ajustes = @(
         @($cpu, '893dee8e-2bef-41e0-89c6-b55d0929964c', '5', 'CPU: estado minimo 5%'),
         @($cpu, 'bc5038f7-23e0-4960-96da-33abaf5935ec', '100', 'CPU: estado maximo 100%'),
@@ -184,8 +181,7 @@ function Set-PerfilEnergia([ValidateSet('DESEMPENHO', 'FRESCO')][string]$Perfil,
     & powercfg -setactive $plano | Out-Null
     if ($LASTEXITCODE -ne 0) { return $false }
     try { Set-Content -Path (Join-Path $PastaBackup 'perfil-atual.txt') -Value $Perfil -Encoding ASCII } catch { }
-    # NitroSense: Desempenho = modo Desempenho + ventoinhas no maximo (tudo no limite seguro)
-    #             Fresco     = modo Equilibrado + ventoinhas no automatico (nao forca nada)
+    # NitroSense: Desempenho = modo Desempenho + ventoinhas no maximo
     if (Get-AcerWmi) {
         [void](Set-AcerModo $(if ($fresco) { 'EQUILIBRADO' } else { 'DESEMPENHO' }))
         [void](Set-AcerVentoinhas $(if ($fresco) { 'AUTO' } else { 'MAX' }))
@@ -193,7 +189,7 @@ function Set-PerfilEnergia([ValidateSet('DESEMPENHO', 'FRESCO')][string]$Perfil,
     return $true
 }
 
-# Volta para o plano normal do Windows (o original de antes do kit, ou Equilibrado)
+# Volta para o plano normal do Windows
 function Set-PlanoNormal {
     if (Get-AcerWmi) { [void](Set-AcerModo EQUILIBRADO); [void](Set-AcerVentoinhas AUTO) }
     if (Test-Path $ArqPlanoOriginal) {
@@ -220,7 +216,7 @@ function Get-PlanoAtivo {
     return $null
 }
 
-# Temperatura das zonas termicas ACPI em Celsius (aproximada; o NitroSense mostra a da CPU)
+# Temperatura das zonas termicas ACPI em Celsius
 function Get-TempZonas {
     $r = @()
     try {
@@ -234,7 +230,7 @@ function Get-TempZonas {
     return $r
 }
 
-# Lista de jogos conhecidos: nome amigavel -> processo(s)
+# Lista de jogos conhecidos: nome amigavel -> processo
 $JogosConhecidos = [ordered]@{
     'Fortnite'          = @('FortniteClient-Win64-Shipping')
     'Counter-Strike 2'  = @('cs2')
@@ -247,7 +243,7 @@ $JogosConhecidos = [ordered]@{
     'GTA V'             = @('GTA5', 'GTA5_Enhanced')
 }
 
-# Le os jogos instalados na Epic (manifests) e na Steam (appmanifest), sem alterar nada
+# Le os jogos instalados na Epic e na Steam, sem alterar nada
 function Get-JogosInstalados {
     $lista = New-Object System.Collections.Generic.List[object]
     # Epic
@@ -275,7 +271,7 @@ function Get-JogosInstalados {
                 $bibliotecas += ($m.Groups[1].Value -replace '\\\\', '\')
             }
         }
-        $bibliotecas = $bibliotecas | ForEach-Object { $_.TrimEnd('\') } | Sort-Object -Unique   # Sort -Unique ignora maiusculas
+        $bibliotecas = $bibliotecas | ForEach-Object { $_.TrimEnd('\') } | Sort-Object -Unique
         foreach ($b in $bibliotecas) {
             $apps = Join-Path $b 'steamapps'
             foreach ($acf in (Get-ChildItem $apps -Filter 'appmanifest_*.acf' -ErrorAction SilentlyContinue)) {
@@ -304,13 +300,10 @@ function Get-ProcessosDeJogo {
     foreach ($j in (Get-JogosInstalados)) { if ($j.Processo) { [void]$n.Add($j.Processo) } }
     # launchers/ferramentas que NAO sao jogo
     foreach ($x in @('EpicGamesLauncher', 'EpicWebHelper', 'steam', 'RiotClientServices', 'UnrealCEFSubProcess', 'CrashReportClient')) { [void]$n.Remove($x) }
-    return , $n   # a virgula impede o PowerShell de transformar o HashSet em array
+    return , $n
 }
 
-# ---------- "Modo leve" para programas que ficam abertos junto com o jogo (Spotify) ----------
-# Igual ao "Modo de eficiencia" do Gerenciador de Tarefas: prioridade Abaixo do normal +
-# EcoQoS (o Windows da menos pressa de CPU para ele) + devolve a RAM parada.
-# Nao mexe em arquivo nem configuracao: vale so enquanto o programa estiver aberto.
+# "Modo leve" para programas que ficam abertos junto com o jogo
 function Initialize-Leveza {
     if ('Leveza' -as [type]) { return $true }
     try {
@@ -336,7 +329,7 @@ function Set-ProcessoLeve([System.Diagnostics.Process]$Proc, [bool]$Leve) {
     if (-not (Initialize-Leveza)) { return $false }
     try {
         if ($Leve) {
-            $Proc.PriorityClass = 'BelowNormal'      # nunca 'Ocioso': a musica nao pode picotar
+            $Proc.PriorityClass = 'BelowNormal'
             [void][Leveza]::Eco($Proc.Handle, $true)
             [void][Leveza]::Aparar($Proc.Handle)
         } else {
@@ -347,7 +340,7 @@ function Set-ProcessoLeve([System.Diagnostics.Process]$Proc, [bool]$Leve) {
     } catch { return $false }
 }
 
-# ---------- Programas que abrem com o Windows (mesma chave do Gerenciador de Tarefas) ----------
+# Programas que abrem com o Windows
 $ChaveRunUsuario   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $ChaveAprovUsuario = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 $RxInicioProtegido = 'SecurityHealth|Defender|Vanguard|vgtray|Rtk|Realtek|Synaptics|Elan|NitroSense|Acer|Intel|Killer|OneDrive|Updater|Update'
@@ -362,7 +355,7 @@ function Get-ItensInicializacao {
             try {
                 $cmd = [Environment]::ExpandEnvironmentVariables([string](Get-ItemProperty -Path $ChaveRunUsuario -Name $nome -ErrorAction Stop).$nome).Trim()
                 if ($cmd -match '^"([^"]+)"') { $exe = $Matches[1] } elseif ($cmd -match '^(.+?\.exe)\b') { $exe = $Matches[1] }
-                # Discord/Teams etc. iniciam por Update.exe: o icone certo esta em app-*\<programa>.exe
+                # Discord/Teams etc. iniciam por Update.exe
                 if ($exe -and $cmd -match '--processStart\s+"?([^"\s]+\.exe)') {
                     $real = Get-ChildItem -Path (Split-Path $exe) -Filter $Matches[1] -Recurse -Depth 1 -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
                     if ($real) { $exe = $real.FullName }
@@ -390,7 +383,7 @@ function Set-ItemInicializacao([string]$Nome, [bool]$Ligar) {
     } catch { return $false }
 }
 
-# ---------- Vigia (roda escondido, icone perto do relogio) ----------
+# Vigia
 $ArqVigia = Join-Path $PastaBackup 'vigia.json'
 function Get-VigiaEstado {
     if (-not (Test-Path $ArqVigia)) { return $null }
@@ -412,8 +405,7 @@ function Stop-Vigia([switch]$Restaurar) {
         [void](Set-SpotifyLeve $false)
     }
 }
-# -Espera = modo automatico (fica esperando jogos). Se o "Preparar automatico" estiver ligado,
-# o vigia do Preparar manual tambem continua esperando depois do jogo (-Espera -Preparado).
+# Espera = modo automatico. Se o "Preparar automatico" estiver ligado
 function Start-Vigia([switch]$Prioridade, [switch]$Temperatura, [switch]$VoltarNormal, [switch]$SpotifyLeve, [switch]$Espera) {
     $manual = $Prioridade -or $Temperatura -or $VoltarNormal -or $SpotifyLeve
     if (-not $Espera) { try { if ((Get-Extras).Auto) { $Espera = [switch]$true } } catch { } }
@@ -427,7 +419,7 @@ function Start-Vigia([switch]$Prioridade, [switch]$Temperatura, [switch]$VoltarN
     try { [void][System.Diagnostics.Process]::Start($psi); return $true } catch { return $false }
 }
 
-# Aplica/retira o modo leve em todos os processos do Spotify. Devolve @{Qtd; AntesMB; DepoisMB}
+# Aplica/retira o modo leve em todos os processos do Spotify. Devolve @{Qtd
 function Set-SpotifyLeve([bool]$Leve) {
     $ps = @(Get-Process -Name 'Spotify' -ErrorAction SilentlyContinue)
     $antes = [int](($ps | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
@@ -438,10 +430,11 @@ function Set-SpotifyLeve([bool]$Leve) {
     return [pscustomobject]@{ Qtd = $ok; AntesMB = $antes; DepoisMB = $depois }
 }
 
-# Recursos extras (cada um com a sua alavanca no hub)
+# Recursos extras
 . (Join-Path $PSScriptRoot 'extras.ps1')
 . (Join-Path $PSScriptRoot 'computador.ps1')
 . (Join-Path $PSScriptRoot 'trabalho.ps1')
 . (Join-Path $PSScriptRoot 'jogos.ps1')
 . (Join-Path $PSScriptRoot 'gpu.ps1')
 . (Join-Path $PSScriptRoot 'recursos.ps1')
+. (Join-Path $PSScriptRoot 'ventoinhas.ps1')

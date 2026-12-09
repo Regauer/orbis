@@ -1,13 +1,4 @@
-﻿# ============================================================
-#  PLACA DE VIDEO - escolhe qual placa cada programa usa
-#  (Configuracoes > Sistema > Tela > Elementos graficos), com backup.
-#  REGRAS DE SEGURANCA:
-#   - So mexe se existir placa DEDICADA FUNCIONANDO e tambem a integrada
-#     (notebook hibrido). So integrada ou dedicada com defeito: nao escreve nada.
-#   - Nunca instala driver, nunca mexe em clock/voltagem.
-#   - Tudo volta com Undo-GpuPreferencias (e no Restaurar tudo).
-#  Dot-source depois do comum.ps1 e do computador.ps1.
-# ============================================================
+﻿# Funções da placa de vídeo
 
 $ChaveGpuPref = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
 $ArqGpuBackup = Join-Path $PastaKit 'backup\gpu-preferencias.json'
@@ -36,7 +27,7 @@ function Find-ProgramasTrabalho {
     foreach ($x in 'Programs\LM Studio\LM Studio.exe', 'Programs\Ollama\ollama app.exe', 'Programs\Ollama\ollama.exe', 'CapCut\Apps\CapCut.exe', 'Programs\Jan\Jan.exe', 'Programs\GPT4All\bin\chat.exe') {
         $pesados += @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA $x) -ErrorAction SilentlyContinue | ForEach-Object FullName)
     }
-    # navegadores e Office: na integrada (economiza bateria e esquenta menos)
+    # navegadores e Office: na integrada
     foreach ($n in 'chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe', 'WINWORD.EXE', 'EXCEL.EXE', 'POWERPNT.EXE', 'OUTLOOK.EXE', 'Zoom.exe') {
         foreach ($h in 'HKLM:', 'HKCU:') {
             try { $v = (Get-ItemProperty -Path "$h\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$n" -ErrorAction Stop).'(default)'; if ($v -and (Test-Path -LiteralPath $v.Trim('"'))) { $leves += $v.Trim('"'); break } } catch { }
@@ -47,7 +38,7 @@ function Find-ProgramasTrabalho {
 function Find-ExesJogos {
     $l = @()
     foreach ($j in @(Get-MeusJogos)) { if ($j.Exe) { $l += $j.Exe } }
-    # executaveis reais de alguns jogos (o .exe do atalho e so um inicializador)
+    # executaveis reais de alguns jogos
     foreach ($x in @('C:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe')) { if (Test-Path -LiteralPath $x) { $l += $x } }
     return @($l | Where-Object { $_ -notmatch 'vconsole|launcher' } | Select-Object -Unique)
 }

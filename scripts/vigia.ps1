@@ -1,19 +1,4 @@
-﻿# ============================================================
-#  VIGIA - roda ESCONDIDO (so um icone perto do relogio).
-#  Gasta quase nada: olha a lista de processos a cada 5 s e a
-#  temperatura a cada 10 s.
-#   - descobre sozinho qual jogo voce abriu e da prioridade Alta
-#   - Spotify aberto durante o jogo fica em modo leve
-#   - avisa se a CPU passar de 95 C
-#   - quando o jogo fecha: ventoinhas no automatico, Spotify normal,
-#     (opcional) volta ao perfil Normal e mostra o resumo.
-#  Modo normal (ligado pelo "Preparar para jogar"): sai sozinho quando
-#  o jogo fecha, ou se nenhum jogo abrir em 30 min.
-#  Modo -Espera ("Preparar automatico" ligado): fica esperando; quando
-#  um jogo abre, prepara o notebook sozinho com as escolhas do Preparar.
-#  -Preparado = o Preparar manual ja rodou para o proximo jogo.
-#  Historico de partidas (se ligado): salva cada partida em backup\historico.csv
-# ============================================================
+﻿# Vigia em segundo plano: percebe quando um jogo abre
 param([switch]$Prioridade, [switch]$Temperatura, [switch]$VoltarNormal, [switch]$SpotifyLeve, [switch]$Espera, [switch]$Preparado)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -25,8 +10,7 @@ if (-not $tem) { return }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-# ---------- escolhas em uso ----------
-# No modo normal vem dos parametros; no automatico, das alavancas do Preparar.
+# escolhas em uso
 $script:f = @{ Prioridade = [bool]$Prioridade; Temperatura = [bool]$Temperatura; VoltarNormal = [bool]$VoltarNormal; SpotifyLeve = [bool]$SpotifyLeve }
 $script:pronto = (-not $Espera) -or [bool]$Preparado
 function Ler-Escolhas {
@@ -36,7 +20,7 @@ function Ler-Escolhas {
 }
 if ($Espera -and -not $Preparado) { [void](Ler-Escolhas) }
 
-# ---------- quem e jogo ----------
+# quem e jogo
 $conhecidos = Get-ProcessosDeJogo
 $nomeDe = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
 foreach ($k in $JogosConhecidos.Keys) { foreach ($p in $JogosConhecidos[$k]) { $nomeDe[$p] = $k } }
@@ -46,9 +30,7 @@ foreach ($j in (Get-JogosInstalados)) {
     if ($j.Pasta -and (Test-Path $j.Pasta)) { $pastas += [pscustomobject]@{ Pasta = ($j.Pasta.TrimEnd('\') + '\'); Nome = $j.Nome } }
 }
 $rxIgnorar = 'Crash|Launcher|EasyAntiCheat|EAC|BattlEye|BEService|UnrealCEF|CEFProcess|Helper|Setup|Update|Redist|Prereq|dxsetup|Uninst|Report'
-# Jogos com anti-cheat de kernel (Vanguard da Riot) e o proprio anti-cheat: o vigia NUNCA abre esses
-# processos (nem para ler o caminho, nem para mudar prioridade). Ele so ve o NOME na lista do Windows,
-# igual ao Gerenciador de Tarefas. A prioridade alta do VALORANT vem do proprio Windows (registro IFEO).
+# Jogos com anti-cheat de kernel e o proprio anti-cheat: o vigia NUNCA abre esses
 $rxAntiCheat = '^(VALORANT.*|vgc|vgtray|vgk|Riot.*|League of Legends|LeagueClient.*|.*EasyAntiCheat.*|BEService.*|FortniteClient.*|Fortnite.*)$'
 Add-Type -Namespace OG -Name Img -MemberDefinition @"
 [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr OpenProcess(uint a, bool h, int id);
@@ -81,14 +63,14 @@ function Get-NomeJogo([System.Diagnostics.Process]$p) {
     return $null
 }
 
-# ---------- estado (o hub le este arquivo) ----------
+# estado
 $script:est = [ordered]@{ Pid = $PID; Ativo = $true; Espera = [bool]$Espera; Preparado = $script:pronto; Jogo = $null
                           Inicio = (Get-Date).ToString('o'); InicioJogo = $null; TempMax = 0; TempAtual = $null; Fim = $null
                           Minutos = 0; Motivo = $null; Ultima = $null }
 function Salvar-Estado { $script:est.Preparado = $script:pronto; try { ($script:est | ConvertTo-Json) | Set-Content -Path $ArqVigia -Encoding UTF8 } catch { } }
 Salvar-Estado
 
-# ---------- icone perto do relogio ----------
+# icone perto do relogio
 $icone = New-Object System.Windows.Forms.NotifyIcon
 try { $icone.Icon = New-Object System.Drawing.Icon ((Join-Path $PastaKit 'app\otimizador.ico'), 16, 16) } catch { $icone.Icon = [System.Drawing.SystemIcons]::Application }
 function Texto-Espera { if ($Espera -and -not $script:pronto) { 'Orbis: automático, esperando um jogo' } else { 'Orbis: esperando o jogo' } }
@@ -103,7 +85,7 @@ $script:vistos = New-Object 'System.Collections.Generic.HashSet[int]'
 $script:pidsJogo = New-Object 'System.Collections.Generic.HashSet[int]'
 $script:pidsSpot = New-Object 'System.Collections.Generic.HashSet[int]'
 $script:tick = 0; $script:avisado = $false; $script:inicio = Get-Date; $script:inicioJogo = $null; $script:saindo = $false
-$script:hist = $null   # amostras da partida (so com o historico ligado)
+$script:hist = $null
 
 function Ler-Temp {
     $v = Invoke-AcerGet 'GetGamingSysInfo' 0x0101
@@ -119,8 +101,7 @@ function Ler-ClockGHz {
 }
 function Duracao-Txt([int]$m) { if ($m -ge 60) { '{0}h{1:00}' -f [int][Math]::Floor($m / 60), ($m % 60) } else { '{0} min' -f $m } }
 
-# Prepara o notebook sozinho (modo automatico): mesmas escolhas do Preparar,
-# mas sem fechar launchers (o jogo depende deles), sem reiniciar o Wi-Fi e sem DNS.
+# Prepara o notebook sozinho: mesmas escolhas do Preparar
 function Preparar-Sozinho([string]$jogo) {
     $o = Ler-Escolhas
     $o.FecharLaunchers = $false; $o.AjustesWindows = $false; $o.LimparDns = $false; $o.Auto = $true
@@ -130,7 +111,7 @@ function Preparar-Sozinho([string]$jogo) {
     $icone.ShowBalloonTip(5000, 'Orbis', ('{0} abriu: preparei o notebook ({1}{2}).' -f $jogo, $perf, $(if ($o.Ventoinhas) { ', ventoinhas no máximo' } else { '' })), [System.Windows.Forms.ToolTipIcon]::Info)
 }
 
-# Desfaz o que foi feito para o jogo e (no modo normal) sai.
+# Desfaz o que foi feito para o jogo e sai
 function Encerrar([string]$motivo) {
     if ($script:saindo) { return }
     $script:saindo = $true
@@ -157,7 +138,7 @@ function Encerrar([string]$motivo) {
         $script:est.Ultima = ('{0} · {1} · máx {2} °C' -f $script:est.Jogo, (Duracao-Txt $script:est.Minutos), $script:est.TempMax)
     } elseif ($motivo -eq 'semjogo') { $txt = "Nenhum jogo foi aberto em 30 min.`nVentoinhas de volta ao automático." }
 
-    # Modo automatico: volta a esperar o proximo jogo (a nao ser que tenham mandado parar)
+    # Modo automatico: volta a esperar o proximo jogo
     $continuar = $Espera -and $motivo -ne 'parado' -and $motivo -ne 'tempo'
     if ($continuar) { try { $continuar = [bool](Get-Extras).Auto } catch { } }
     if ($continuar) {
@@ -245,7 +226,7 @@ $timer.Add_Tick({
         if ($script:est.Jogo -and ($script:tick % 6) -eq 0) {
             $script:est.Minutos = [int]($agora - $script:inicioJogo).TotalMinutes; Salvar-Estado
         }
-        # Preparou e nenhum jogo abriu em 30 min: desfaz (no automatico continua esperando)
+        # Preparou e nenhum jogo abriu em 30 min: desfaz
         if (-not $script:est.Jogo -and $script:pronto -and ($agora - $script:inicio).TotalMinutes -ge 30) { Encerrar 'semjogo'; return }
         if (-not $Espera -and ($agora - $script:inicio).TotalHours -ge 8) { Encerrar 'tempo'; return }
         # Automatico desligado no hub enquanto esperava: sai

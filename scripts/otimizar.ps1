@@ -1,13 +1,4 @@
-﻿# ============================================================
-#  OTIMIZAR (global) - ajustes seguros e reversiveis para jogos.
-#  Tudo que for alterado fica salvo em "backup" e pode ser
-#  desfeito pela opcao Restaurar do menu.
-#
-#  SEGURANCA: NAO faz overclock, undervolt, nao mexe em voltagem,
-#  BIOS, drivers, servicos do Windows, Windows Update, antivirus,
-#  bcdedit nem prioridade "Tempo real". A CPU continua com todas
-#  as protecoes de temperatura de fabrica (ela se protege sozinha).
-# ============================================================
+﻿# Otimização principal (com backup de tudo)
 param([switch]$PularRestauracao)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -30,7 +21,7 @@ Write-Host "deixar RAM livre e não esquentar a CPU a toa."
 Write-Host ""
 if (-not (Confirmar "Aplicar?")) { Log "Cancelado. Nada foi alterado." "Yellow"; return }
 
-# ---------- 0) ponto de restauracao ----------
+# 0) ponto de restauracao
 Log ""
 Log "[0] Ponto de restauracao do Windows..." "Cyan"
 if ($PularRestauracao) {
@@ -48,7 +39,7 @@ if (Wait-Job $jobRP -Timeout 240) {
 Remove-Job $jobRP -Force -ErrorAction SilentlyContinue
 }
 
-# ---------- 1) plano de energia ----------
+# 1) plano de energia
 Log ""
 Log "[1] Plano de energia..." "Cyan"
 Write-Host "    Escolha o perfil:"
@@ -64,7 +55,7 @@ try {
     Log ("    ERRO no plano de energia: " + $_.Exception.Message) "Red"
 }
 
-# ---------- 2) configuracoes de jogo do Windows ----------
+# 2) configuracoes de jogo do Windows
 Log ""
 Log "[2] Modo de Jogo, gravacao em segundo plano e som em chamadas..." "Cyan"
 if (-not $MesmoUsuario) {
@@ -78,7 +69,7 @@ if (-not $MesmoUsuario) {
         @('HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR', 'HistoricalCaptureEnabled', 0, 'Gravacao em segundo plano desligada'),
         @('HKCU:\Software\Microsoft\Multimedia\Audio', 'UserDuckingPreference', 3, 'Windows nao abaixa o som do jogo em chamadas'),
         @('HKCU:\Control Panel\Mouse', 'MouseSpeed', '0', 'Mouse: "aprimorar precisao do ponteiro" desligado (mira consistente)'),
-        # Visual leve: a placa integrada tambem desenha a area de trabalho; menos efeitos = mais folga pro jogo
+        # Visual leve: a placa integrada tambem desenha a area de trabalho
         @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'EnableTransparency', 0, 'Visual leve: transparencia do Windows desligada'),
         @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAnimations', 0, 'Visual leve: animacoes da barra de tarefas desligadas'),
         @('HKCU:\Control Panel\Desktop\WindowMetrics', 'MinAnimate', '0', 'Visual leve: animacao de minimizar/maximizar desligada')
@@ -98,7 +89,7 @@ if (-not $MesmoUsuario) {
             if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }
             New-ItemProperty -Path $path -Name $name -Value $valor -PropertyType $tipo -Force | Out-Null
             if ($name -eq 'MouseSpeed') {
-                # as curvas do mouse so mudam junto com os limites; zera os dois para desligar de verdade
+                # as curvas do mouse so mudam junto com os limites
                 foreach ($n2 in @('MouseThreshold1', 'MouseThreshold2')) {
                     $m2 = "{0}|{1}|" -f $path, $n2
                     if (-not ([string]$jaSalvos).Contains($m2)) {
@@ -114,8 +105,7 @@ if (-not $MesmoUsuario) {
             Log ("    ERRO em " + $r[1] + ": " + $_.Exception.Message) "Red"
         }
     }
-    # "Otimizacoes para jogos em janela" do Windows 11 (recurso oficial da Microsoft):
-    # jogos DirectX 10/11 em janela/tela cheia sem borda ficam com menos atraso.
+    # "Otimizacoes para jogos em janela" do Windows 11
     try {
         $dxPath = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'; $dxNome = 'DirectXUserGlobalSettings'
         $existia = $false; $antigo = ''
@@ -132,7 +122,7 @@ if (-not $MesmoUsuario) {
     Log "    (mouse e animacoes passam a valer depois de sair e entrar de novo no Windows)" "DarkGray"
 }
 
-# ---------- 3) inicializacao do Windows ----------
+# 3) inicializacao do Windows
 Log ""
 Log "[3] Programas que abrem sozinhos com o Windows..." "Cyan"
 if (-not $MesmoUsuario) {
@@ -171,7 +161,7 @@ if (-not $MesmoUsuario) {
                 try { $antes = (Get-ItemProperty -Path $chaveAprov -Name $nome -ErrorAction Stop).$nome } catch { }
                 $hex = if ($antes) { ($antes | ForEach-Object { $_.ToString('X2') }) -join '' } else { '' }
                 Add-Content -Path $ArqInicializacao -Value ("{0}|{1}" -f $nome, $hex) -Encoding UTF8
-                $bytes = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)   # 3 = desligado (igual o Gerenciador de Tarefas)
+                $bytes = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
                 [BitConverter]::GetBytes((Get-Date).ToFileTime()).CopyTo($bytes, 4)
                 New-ItemProperty -Path $chaveAprov -Name $nome -Value $bytes -PropertyType Binary -Force | Out-Null
                 Log ("    OK   " + $nome + " nao abre mais sozinho") "Green"
@@ -181,7 +171,7 @@ if (-not $MesmoUsuario) {
     }
 }
 
-# ---------- 4) Fortnite ----------
+# 4) Fortnite
 Log ""
 Log "[4] Configuracao do Fortnite..." "Cyan"
 $ini = Join-Path $LocalApp 'FortniteGame\Saved\Config\WindowsClient\GameUserSettings.ini'

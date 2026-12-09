@@ -1,9 +1,6 @@
-﻿param([string]$UsuarioOriginal = "")
+﻿# Relatório completo do PC (só leitura)
+param([string]$UsuarioOriginal = "")
 
-# ============================================================
-#  DIAGNOSTICO - somente leitura. NAO altera nada no sistema.
-#  Gera relatorios\relatorio.txt na pasta do kit.
-# ============================================================
 
 $ErrorActionPreference = "Continue"
 $PastaKit  = Split-Path -Parent $PSScriptRoot
@@ -72,7 +69,7 @@ function Teste-Ping([string]$alvo, [int]$n) {
     return ("{0,-30} sem resposta ({1}/{2} perdidos)" -f $alvo, $perdas, $n)
 }
 
-# Usuario logado na tela x usuario do processo elevado (HKCU e AppData dependem disso)
+# Usuario logado na tela x usuario do processo elevado
 $usuarioConsole = ""
 try {
     $uc = (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName

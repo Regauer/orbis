@@ -1,7 +1,4 @@
-# Prepara o logo (app\logo\logo-original.png: desenho em fundo preto):
-#  - logo-escuro.png : fundo transparente, partes brancas e azuis (para fundo escuro)
-#  - logo-claro.png  : igual, mas o branco vira quase preto (para fundo claro)
-#  - otimizador.png / otimizador.ico : icone do app (quadrado preto arredondado + logo)
+﻿# Prepara o logo
 param([string]$Pasta = $PSScriptRoot)
 Add-Type -AssemblyName System.Drawing
 if (-not ('LogoUtil' -as [type])) {
