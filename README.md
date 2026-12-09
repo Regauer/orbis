@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/PowerShell-5.1-5391FE?logo=powershell&logoColor=white">
   <img src="https://img.shields.io/badge/UI-WPF%20%2F%20XAML-512BD4">
   <img src="https://img.shields.io/badge/telemetria-nenhuma-2EA043">
+  <img src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue">
 </p>
 
 <p align="center">
@@ -137,3 +138,7 @@ Acer, Nitro, Windows, Intel, NVIDIA, Riot Games, VALORANT, Epic Games, Fortnite 
 ---
 
 <p align="center">Feito por <a href="https://github.com/Regauer">Regauer</a></p>
+
+## Licença
+
+[GPL-3.0](LICENSE): pode estudar, usar e modificar, desde que versões distribuídas continuem abertas sob a mesma licença e mantenham o crédito. Veja também os [Termos de Uso](TERMOS-DE-USO.txt).

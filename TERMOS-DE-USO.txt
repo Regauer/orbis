@@ -69,6 +69,11 @@ a única responsável por ela. É proibido usar o nome "Orbis" ou estes termos
 para distribuir versões que coletem dados pessoais, contenham código
 malicioso ou causem dano. O autor não responde por versões que não sejam
 as publicadas por ele.
+- O código está sob a licença GPL-3.0 (arquivo LICENSE): pode ser estudado,
+  usado e modificado, desde que as versões distribuídas continuem abertas,
+  com a mesma licença, mantenham o crédito ao autor e avisem que foram
+  modificadas. Versões modificadas não podem se apresentar como o Orbis
+  oficial.
 
 9. MARCAS
 Acer, Nitro, Windows, Intel, NVIDIA, GeForce, Riot Games, VALORANT,
