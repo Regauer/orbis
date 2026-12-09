@@ -1,0 +1,219 @@
+=====================================================================
+  GUIA DOS JOGOS - configurações para a Intel UHD (placa integrada)
+=====================================================================
+
+A REGRA DE OURO
+  Na placa integrada, o que mais aumenta FPS é RESOLUÇÃO MENOR e
+  LIMITE DE FPS. Sombras e efeitos vêm depois.
+
+  - Limite o FPS em 60. A tela é de 144 Hz, mas a placa integrada
+    não chega lá. Com limite fixo o jogo fica mais LISO (sem sobe e
+    desce), mais frio e o turbo da CPU dura mais.
+  - Se o jogo ficar travando abaixo de 60, tente limite 45 ou 50:
+    estável é melhor que alto e oscilando.
+
+
+---------------------------------------------------------------------
+FORTNITE
+---------------------------------------------------------------------
+  Configurações > Vídeo:
+    Modo de Renderização ....... DESEMPENHO   (o mais importante de todos!
+                                               na versão 44 troca na hora,
+                                               sem reiniciar o jogo)
+    Modo de janela ............. Tela cheia
+    Resolução .................. 1280x720 (o kit já deixa assim)
+    Limite de taxa de quadros .. 60
+    V-Sync ..................... Desligado
+    Resolução 3D ............... comece em 100% em 1280x720;
+                                 se travar, desça de 10 em 10
+    Distância de visualização .. Média
+    Malhas (Meshes) ............ Baixo
+    Texturas ................... Baixo
+    Efeitos .................... Baixo
+    Pós-processamento .......... Baixo
+    Desfoque de movimento ...... Desligado
+    Mostrar grama .............. Desligado (se aparecer)
+
+  Configurações > Jogo (ou Vídeo, dependendo da versão):
+    "Baixar recursos transmitidos antecipadamente" (Pre-download
+    streamed assets) ... LIGADO. Diminui as travadinhas no começo.
+
+  Dica: jogue 1 ou 2 partidas depois de cada atualização grande antes
+  de jogar sério - o jogo monta os "shaders" e as travadas somem.
+
+  Novidades da versão 44 (Fortnite "Infinite", dez/2026):
+    - O Modo de Renderização agora muda na hora, sem reiniciar.
+    - "Advanced Shader Delivery": o jogo baixa shaders já prontos, então
+      as travadinhas depois de atualização diminuem. Deixe a primeira
+      tela de carregamento terminar com calma depois de cada update.
+    - Em placa integrada o jogo já começa em modo Desempenho; se você
+      mexeu antes, confira se continua nele.
+    - Se aparecer alguma opção nova de vídeo que você não conhece,
+      deixe em Baixo/Desligado - na Intel UHD é sempre o mais seguro.
+
+
+---------------------------------------------------------------------
+ROBLOX
+---------------------------------------------------------------------
+  Menu (ESC) > Configurações:
+    Modo gráfico ............... Manual
+    Qualidade gráfica .......... 1 a 3 barrinhas
+    Taxa de quadros máxima ..... 60
+    Tela cheia ................. aperte F11
+  Jogos pesados do Roblox (mapas grandes) pedem 1-2 barrinhas.
+
+
+---------------------------------------------------------------------
+COUNTER-STRIKE 2
+---------------------------------------------------------------------
+  Vídeo:
+    Resolução .................. 1280x720
+    Modo de exibição ........... Tela cheia
+    Aumentar contraste dos jogadores ... Ativado (ajuda a ver inimigos)
+    Sincronização vertical ..... Desativada
+    Modo de antisserrilhamento . Nenhum
+    Qualidade de sombras ....... Baixa
+    Detalhes de modelo/textura . Baixo
+    Filtragem de textura ....... Bilinear
+    Detalhes de shader/partícula Baixo
+    Oclusão ambiente ........... Desativada
+    HDR ........................ Desempenho
+    FidelityFX Super Resolution  Desempenho (se ainda travar)
+    Limite de FPS .............. 60
+
+
+---------------------------------------------------------------------
+VALORANT
+---------------------------------------------------------------------
+  O hub já faz a parte dos arquivos: Avançado > Recursos extras >
+  "Otimizar VALORANT" (com o jogo FECHADO). Antes, escolha a resolução
+  logo acima do botão:
+    1280x720 ............ imagem normal (16:9), sem esticar
+    1280x960 esticada ... 4:3 ocupando a tela toda (bonecos mais
+                          largos). É a mais usada. Escolha padrão.
+    1024x768 esticada ... 4:3 com o máximo de FPS, imagem mais borrada
+  Atenção: 1280x960 tem MAIS pixels que 1280x720, então dá uns FPS a
+  menos que ela. Se faltar FPS, use 1024x768. (5:4 = 1280x1024 não
+  vale a pena: tem ainda mais pixels.)
+  Esticada: o kit também muda a escala da tela do Windows de "manter
+  proporção" para "esticar". Isso só vale fora da resolução nativa
+  (a área de trabalho continua igual) e precisa REINICIAR uma vez.
+  Se mesmo assim aparecer faixa preta: Intel Graphics Command Center
+  > Tela > Escala > "Esticar a tela".
+  Se o jogo voltar a pôr faixas pretas (às vezes acontece depois de
+  mexer na resolução dentro do jogo), feche e clique em Otimizar de
+  novo. Não mude a resolução dentro do jogo.
+  O botão também ajusta o Windows só para o VALORANT:
+    - o antivírus não escaneia a pasta do jogo (menos travadinhas);
+    - o Windows nunca põe o jogo em "modo economia" de CPU;
+    - otimização de tela cheia desligada (tela cheia exclusiva).
+  O botão deixa: gráficos no mínimo, tela cheia, sem V-Sync (com
+  backup; "Restaurar VALORANT" volta tudo, inclusive a escala). O
+  resto fica na conta Riot, então confira UMA VEZ dentro do jogo:
+
+  Vídeo > Geral:
+    Modo de exibição ............ Tela cheia (obrigatório p/ esticar)
+    Resolução ................... a que o kit pôs (não mexa)
+    Limitar FPS na bateria ...... Ligado, 30 (jogue NA TOMADA)
+    Limitar FPS nos menus ....... Ligado, 60 (menos calor no menu)
+    Limitar FPS em segundo plano  Ligado, 30
+    Limitar FPS sempre .......... DESLIGADO (FPS livre na partida)
+  Vídeo > Qualidade gráfica:
+    Renderização multithread .............................. LIGADO
+        (usa os 6 núcleos da CPU; ajuda muito no seu notebook)
+    Material, Textura, Detalhes, Qualidade da interface ... Baixo
+    Vinheta, V-Sync, Melhorar nitidez, Nitidez experimental,
+    Bloom, Distorção, Sombras projetadas .................. Desligado
+    Antisserrilhamento .................................... Nenhum
+    Filtragem anisotrópica ................................ 1x
+  Controles > Mira/Mouse:
+    Buffer de entrada bruta (Raw Input Buffer) ........... LIGADO
+        (o mouse chega mais rápido ao jogo)
+  Áudio > Som:
+    HRTF ............................ LIGADO (passos com direção no fone)
+    Se o DTS:X Ultra estiver ligado no modo FONE, desligue o HRTF do
+    jogo (os dois juntos embaralham a direção). Teste e fique com o
+    que ouvir melhor.
+
+  O KIT E O VANGUARD (anti-cheat da Riot):
+    - O kit nunca mexe no Vanguard: não para serviço, não desliga
+      segurança do Windows, não instala driver.
+    - O vigia só vê o NOME do VALORANT na lista do Windows (igual ao
+      Gerenciador de Tarefas). Ele não abre o processo do jogo, do
+      Riot Client nem do Vanguard. A prioridade alta do VALORANT vem
+      do próprio Windows, quando o jogo abre (registro IFEO).
+    - "Fechar launchers" não fecha o Riot Client com o VALORANT aberto
+      (fechar derrubaria a partida).
+    - Os arquivos que o kit muda são as configurações de vídeo, as
+      mesmas que o menu do jogo grava.
+
+  DISCORD JUNTO COM O VALORANT (o kit NUNCA fecha o Discord):
+    Configurações > Avançado > Aceleração de hardware ... DESLIGADA
+        (já está assim no seu PC)
+    Configurações > Overlay do jogo ..................... DESLIGADO
+        (o VALORANT nem aceita overlay; ligado só gasta)
+    Configurações > Voz e vídeo:
+      Supressão de ruído ..... "Padrão" em vez de Krisp (Krisp usa
+                               bastante CPU, e o seu jogo depende dela)
+      Qualidade de serviço (prioridade alta de pacotes) ... LIGADO
+      Cancelamento de eco e Controle automático de ganho .. ligados
+                               (são leves e deixam a voz limpa)
+    Configurações > Atividade > "Compartilhar atividade" . pode desligar
+    Não transmita a tela durante a partida (pesa muito na CPU).
+    Deixe o Discord MINIMIZADO enquanto joga.
+
+
+---------------------------------------------------------------------
+BLOONS TD 6
+---------------------------------------------------------------------
+  Leve. Em Configurações: limite de FPS 60 e qualidade baixa se tiver
+  muitos macacos/efeitos nas rodadas finais.
+
+
+---------------------------------------------------------------------
+SPOTIFY JUNTO COM O JOGO
+---------------------------------------------------------------------
+  No "Preparar para jogar" escolha Spotify: Normal, Leve ou Fechar.
+  Leve: o Spotify continua tocando em MODO LEVE (prioridade baixa +
+  modo eficiência do Windows + RAM devolvida). O som NÃO muda. Quando
+  o jogo fecha, ele volta ao normal sozinho. Se abrir o Spotify depois,
+  com o jogo já rodando, ele também fica leve.
+  Normal: o Spotify fica intocado (para jogos leves, se preferir).
+  Qualidade máxima: Configurações > Qualidade do áudio > Muito alta.
+  Isso pesa na internet, não na CPU.
+
+  Configure UMA VEZ dentro do Spotify (foto de perfil > Configurações;
+  os nomes podem mudar um pouco de versão para versão):
+    Exibição > Canvas (vídeos curtos em loop nas faixas) .. DESLIGADO
+    Exibição > Sobreposição na área de trabalho (teclas de mídia) .. DESLIGADO
+    Compatibilidade > Aceleração de hardware ............ DESLIGADO
+        (na placa integrada o Spotify deixa de disputar a placa de vídeo
+         com o jogo; ele pede para reiniciar. Se a tela do Spotify ficar
+         lenta, pode ligar de novo.)
+    Inicialização > Abrir o Spotify ao ligar o PC ....... NÃO
+  E feche o painel "Tocando agora" (o da direita) e deixe o Spotify
+  MINIMIZADO enquanto joga: minimizado ele quase não desenha nada.
+
+  Ainda mais leve: tocar a música pelo CELULAR (fone no celular ou
+  caixinha). Assim o notebook gasta ZERO com música.
+
+  Não recomendo "Spotify alternativo" (programas que imitam o Spotify):
+  exigem Premium, não são oficiais e podem fazer a Spotify bloquear
+  a conta. O Spotify pelo navegador também não é mais leve.
+
+
+---------------------------------------------------------------------
+FORA DO JOGO (vale para todos)
+---------------------------------------------------------------------
+  - Notebook NA TOMADA. Na bateria o FPS cai pela metade.
+  - NitroSense em modo Desempenho e ventoinhas no máximo: o "Preparar
+    para jogar" já faz isso sozinho, não precisa abrir o NitroSense.
+    Depois de jogar, Fresco ou Normal voltam as ventoinhas ao automático.
+  - Levante a traseira do notebook (um livro fino já ajuda).
+  - Discord: Configurações > Avançado > Aceleração de hardware DESLIGADA
+    e Overlay de jogo DESLIGADO. Não compartilhe tela durante a partida.
+  - Driver da Intel: como as atualizações de driver pelo Windows Update
+    estão bloqueadas (por causa da GTX), atualize a Intel de vez em
+    quando pelo site oficial: intel.com.br > Suporte > "Intel Driver &
+    Support Assistant". Driver novo da Intel costuma trazer FPS a mais.
+    (NUNCA instale driver da NVIDIA até a placa ser consertada.)

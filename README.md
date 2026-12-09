@@ -1,0 +1,131 @@
+<p align="center">
+  <img src="app/logo/logo-escuro.png" width="140" alt="Logo do Orbis">
+</p>
+
+<h1 align="center">Orbis</h1>
+<p align="center"><b>Desempenho para jogar. Leveza para trabalhar.</b></p>
+<p align="center">
+  Otimizador de PC para Windows, <b>seguro e reversível</b>, que se adapta ao hardware de cada computador.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white">
+  <img src="https://img.shields.io/badge/PowerShell-5.1-5391FE?logo=powershell&logoColor=white">
+  <img src="https://img.shields.io/badge/UI-WPF%20%2F%20XAML-512BD4">
+  <img src="https://img.shields.io/badge/telemetria-nenhuma-2EA043">
+</p>
+
+<p align="center">
+  <img src="docs/prints/02-escolha.png" width="49%">
+  <img src="docs/prints/04-jogos-avancado.png" width="49%">
+</p>
+
+---
+
+## Por que o Orbis existe
+
+A maioria dos "otimizadores" promete milagres, esconde o que faz e às vezes deixa o PC pior.
+O Orbis segue o caminho oposto:
+
+- **Transparente:** cada mudança é explicada antes, e nada acontece sem um clique seu.
+- **Reversível:** guarda backup antes de mudar algo, e o botão **Restaurar tudo** volta tudo como era.
+- **Seguro:** nada de overclock, voltagem, BIOS ou prioridade "Tempo real".
+- **Adaptável:** na primeira abertura analisa o computador (notebook ou desktop, memória, disco, placa de vídeo, tela) e ajusta as recomendações. Num PC sem placa dedicada, ou com placa com defeito, as opções de GPU simplesmente não mexem em nada.
+- **Privado:** sem login, sem conta e sem telemetria. Nada sai do computador.
+
+## Funcionalidades
+
+### 🎮 Área Jogos
+| | |
+|---|---|
+| **Preparar para jogar** | Perfil de energia, fecha programas pesados, ajustes do Windows e vigia de temperatura, tudo com alavancas |
+| **Meus jogos** | Reconhece jogos da Steam, Epic, Riot e Roblox, detecta o motor (Unreal, Unity, Source) e sugere a configuração ideal **para este PC** |
+| **Perfis de energia** | Desempenho / Fresco / Normal, com controle de ventoinhas nos notebooks Acer compatíveis |
+| **Teste de calor** | 40 s de carga total para descobrir se o processador perde velocidade por **calor** ou por **limite de energia**, coisa que o Windows não informa |
+| **Placar do PC** | Mini-benchmark de CPU e disco que guarda o histórico para comparar antes e depois |
+| **Modo Avançado** | Painel técnico ao vivo: clock, uso, temperatura, RAM, canais de memória, driver de vídeo, uptime, ventoinhas |
+
+### 💼 Área Trabalho
+| | |
+|---|---|
+| **Deixar o PC em dia** | Limpa temporários, Lixeira, cache dos navegadores (nunca senhas, histórico ou abas) e sobras do Windows Update. Mede **antes e depois** e mostra só o que realmente saiu |
+| **Drivers** | Procura no Windows Update os drivers mais novos para o PC, mostra a lista com alavancas e instala só os escolhidos, criando um ponto de restauração antes. Bloqueia drivers de hardware com defeito |
+| **Raio-X** | Diz **por que** o PC está lento agora (processo pesado, memória cheia, disco no limite, calor, bateria, reinício pendente) e dá uma nota de saúde de 0 a 100 |
+| **Arquivos duplicados** | Tamanho → hash parcial → SHA-256; mantém o mais antigo e manda as cópias para a Lixeira. Nunca força download de arquivos do OneDrive |
+| **Mais** | Arquivos grandes, saúde da bateria e do SSD, navegadores, inicialização, reparo do Windows (DISM/SFC), placa de vídeo app por app |
+
+### ⚙️ Geral
+- Tema claro/escuro **ao vivo** (sem reabrir a janela), ou igual ao Windows.
+- Modo Básico (simples) e Avançado (técnico).
+- Configurações: abrir direto numa área, pular a abertura, desligar animações, modo economia.
+- **Verificação de integridade:** o app confere o SHA-256 dos próprios scripts e avisa se o código foi alterado.
+
+## Capturas de tela
+
+| Abertura | Trabalho | Meus jogos |
+|---|---|---|
+| <img src="docs/prints/01-entrada.png"> | <img src="docs/prints/06-trabalho.png"> | <img src="docs/prints/07-meus-jogos.png"> |
+
+| Tema claro | Drivers | Configurações |
+|---|---|---|
+| <img src="docs/prints/05-jogos-claro.png"> | <img src="docs/prints/10-drivers.png"> | <img src="docs/prints/09-configuracoes.png"> |
+
+## Como usar
+
+1. Baixe o repositório (**Code → Download ZIP**) e extraia numa pasta.
+2. Dê dois cliques em **`OTIMIZADOR.bat`**. Na primeira vez ele compila o `Orbis.exe` com o compilador que já vem no Windows (nada é baixado).
+3. Aceite o pedido de administrador do Windows, leia e aceite os [Termos de Uso](TERMOS-DE-USO.txt) e escolha **Jogos** ou **Trabalho**.
+
+O guia completo está em [COMO-USAR.txt](COMO-USAR.txt).
+
+> Requisitos: Windows 10 ou 11, PowerShell 5.1 (já vem no Windows) e .NET Framework 4.x.
+
+## Destaques técnicos
+
+- **Interface WPF em PowerShell puro:** XAML carregado com `XamlReader`, animações (`DoubleAnimation` com easing), templates próprios e tema recolorido em tempo de execução, varrendo as árvores visual e lógica e trocando os pincéis por uma tabela claro↔escuro, de forma preguiçosa por página.
+- **Nada trava a janela:** todo trabalho pesado roda em *runspaces* em segundo plano (STA quando precisa de COM/Shell), com fila e `DispatcherTimer` para devolver o resultado à interface.
+- **APIs do Windows:** WMI/CIM (hardware, sensores, contadores de desempenho), **Windows Update Agent COM API** (busca e instalação de drivers), `DwmSetWindowAttribute` (barra de título escura), `SHEmptyRecycleBin`, `Checkpoint-Computer` (pontos de restauração) e a WMI da Acer (ventoinhas).
+- **Hardware heterogêneo:** um perfil do computador (`Get-PerfilComputador`) decide a classe do PC e quais opções aparecem. Recursos de um fabricante só aparecem quando o hardware responde.
+- **Segurança por padrão:** backups antes de cada mudança, restauração completa, bloqueio de drivers de hardware defeituoso, exclusão de pastas de nuvem e confirmação antes de qualquer ação irreversível.
+
+## Estrutura
+
+```
+Orbis/
+├── OTIMIZADOR.bat         # abre o app (compila o Orbis.exe na 1ª vez)
+├── app/
+│   ├── lancador.cs        # lançador sem janela de console (C#)
+│   ├── compilar.ps1       # compila o lançador com o csc.exe do Windows
+│   ├── preparar-logo.ps1  # gera logos claro/escuro e o ícone
+│   └── assinaturas.json   # SHA-256 dos scripts (verificação de integridade)
+├── scripts/
+│   ├── hub.ps1            # a janela inteira (XAML + lógica da interface)
+│   ├── comum.ps1          # base: energia, Acer WMI, utilidades; carrega os demais
+│   ├── computador.ps1     # análise do hardware e classe do PC
+│   ├── trabalho.ps1       # limpeza, atualizações, drivers, duplicados
+│   ├── jogos.ps1          # reconhecimento de jogos e dicas por motor
+│   ├── recursos.ps1       # Raio-X, Placar, Teste de calor, integridade
+│   ├── gpu.ps1            # preferência de GPU por aplicativo
+│   └── restaurar.ps1      # desfaz tudo a partir dos backups
+├── docs/prints/           # capturas de tela
+├── TERMOS-DE-USO.txt
+└── COMO-USAR.txt
+```
+
+Arquivos gerados no uso (backups, relatórios e configurações) ficam em `backup/` e `relatorios/` e não vão para o repositório.
+
+## Privacidade e segurança
+
+- Sem login, conta ou telemetria. O Orbis não faz requisições de rede próprias. As únicas conexões são as do próprio Windows, quando você pede (Windows Update e teste de ping).
+- Lê apenas informações técnicas do computador. Não lê documentos, senhas, cookies, histórico ou conversas.
+- Algumas otimizações de jogos adicionam **apenas a pasta do jogo** às exclusões do Windows Defender. Cada pasta é registrada e removida pelo **Restaurar tudo**.
+- Quem alterar o código pode gerar novas assinaturas com `. .\scripts\comum.ps1; New-Assinaturas`.
+
+## Aviso
+
+O Orbis é fornecido "como está", sem garantia. Leia os [Termos de Uso](TERMOS-DE-USO.txt).
+Acer, Nitro, Windows, Intel, NVIDIA, Riot Games, VALORANT, Epic Games, Fortnite e demais marcas pertencem aos seus donos. Este projeto não tem ligação com nenhuma delas.
+
+---
+
+<p align="center">Feito por <a href="https://github.com/Regauer">Regauer</a></p>

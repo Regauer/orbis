@@ -1,0 +1,265 @@
+﻿=====================================================================
+  ORBIS - COMO USAR   (antigo "Otimizador Gamer")
+=====================================================================
+
+Abra pelo atalho "Orbis" (ícone preto com o planeta, a órbita azul e
+o foguete) na Área de Trabalho ou no Menu Iniciar. Clique em SIM quando
+o Windows pedir permissão. Tudo acontece dentro do hub: nenhuma janela
+preta, nenhuma pergunta de S / Enter.
+
+O kit fica na pasta onde você colocou o Orbis
+(não precisa mexer nessa pasta; tudo se usa pelo hub).
+
+ABERTURA: aparece o logo -> "Entrar" -> você escolhe JOGOS ou TRABALHO.
+Na 1a vez é preciso marcar "Li e aceito os Termos de Uso" (TERMOS-DE-USO.txt).
+Lá dentro, a barra "Jogos | Trabalho" troca de área a qualquer momento.
+A alavanca sol/lua (canto de cima) troca claro/escuro NA HORA, sem fechar.
+Em Configurações dá para abrir direto em Jogos ou Trabalho, pular o logo,
+desligar animações, modo economia, tema igual ao Windows e mais.
+Na PRIMEIRA vez em um computador, o kit faz o reconhecimento dele
+(processador, memória, placa de vídeo, disco, tela; só leitura) e usa
+isso para recomendar as configurações. "Meu computador" refaz.
+
+ÁREA TRABALHO (docs, navegador, IA, dia a dia):
+  Cartões ... Windows Update, drivers, disco livre e lixo para limpar.
+  Deixar o PC em dia ... limpa temporários, Lixeira, cache dos
+              navegadores (nunca senhas/histórico/abas; navegador aberto
+              é pulado), relatórios de erro antigos e sobras do Windows
+              Update. Você escolhe o que limpar.
+  Atualizações ... mostra o que falta; "Instalar agora" instala SÓ as
+              atualizações do Windows.
+  Drivers ...... (clique no cartão Drivers) o Orbis procura sozinho no
+              Windows Update os drivers mais novos para ESTE PC, mostra a
+              lista com alavancas e instala os que você escolher (cria um
+              ponto de restauração antes). NVIDIA fica sempre bloqueada
+              (placa com defeito). Driver de áudio vem desmarcado: ele pode
+              soltar o fone do Equalizer APO/Peace.
+  Raio-X ....... diz POR QUE o PC está lento agora (programa pesado,
+              memória cheia, disco, calor, bateria, reinício pendente) e dá
+              uma nota de saúde de 0 a 100. Também na área Jogos.
+  Arq. grandes . lista os maiores arquivos das suas pastas (não apaga).
+  Reparar ...... DISM + SFC da Microsoft: conserta arquivos do Windows.
+  Placar ....... teste rápido de processador e disco; guarda a nota e
+              compara com a anterior (antes x depois de otimizar).
+  Duplicados ... acha arquivos iguais em Área de trabalho, Documentos,
+              Downloads, Imagens, Vídeos e Músicas. Fica o mais antigo;
+              as cópias vão para a LIXEIRA (dá para recuperar).
+  Navegadores ... quanta memória cada navegador gasta e dicas.
+  Placa de vídeo ... (só em PC com placa dedicada BOA + integrada)
+              programas pesados (vídeo, 3D, IA local) na dedicada e
+              navegador/Office na integrada (bateria). Neste notebook
+              a GTX 1650 está com defeito: o kit não muda nada.
+
+ÁREA JOGOS: tudo o que já existia + "Meus jogos": reconhece os jogos
+instalados (Steam, Epic, Riot, Roblox) e mostra a melhor configuração
+de cada um para ESTE PC. Jogo desconhecido: descobre o motor (Unreal,
+Unity, Source) e dá as dicas dele. VALORANT e Fortnite têm "Aplicar no
+jogo". "Placa de vídeo nos jogos" manda os jogos para a dedicada (de
+novo: só se ela existir e estiver funcionando).
+
+O hub tem dois jeitos (botão no canto de cima, à direita; área Jogos):
+  Básico .... tudo o que precisa: status, Preparar para jogar, Meus
+              jogos, perfil de energia, ventoinhas e ferramentas.
+  Avançado .. tudo isso + "Ao vivo" (CPU, ventoinhas, modo Acer) e o
+              PAINEL TÉCNICO (modelo da CPU, núcleos, clock, memória,
+              placa de vídeo, driver, tela, Windows, disco, processos).
+
+Os cartões são clicáveis: passe o mouse (fica azul e sobe um pouco) e
+clique para ver o detalhe. Ex.: RAM livre -> o que mais gasta memória;
+CPU -> o que mais pesa no processador; Drivers -> lista dos drivers
+que precisam de atenção, com o botão "Abrir atualizador".
+
+
+---------------------------------------------------------------------
+1) TODA VEZ QUE FOR JOGAR
+---------------------------------------------------------------------
+  1. Ligue o carregador.
+  2. Abra o hub e clique em  PREPARAR PARA JOGAR   <- ANTES do jogo
+  3. Aparecem as alavancas. Ligue o que quiser (o hub lembra das suas
+     escolhas para a próxima vez):
+
+     Perfil ...................... Desempenho (padrão) ou Fresco
+     Ventoinhas no máximo ........ ligado = CPU mais fria
+     Fechar programas abertos .... Chrome, WhatsApp, Wallpaper etc.
+                                   (mostra quais estão abertos agora)
+     Fechar launchers ............ ligue só para Roblox. Desligado
+                                   para Fortnite, CS2 e Valorant (eles
+                                   precisam da Epic / Steam / Riot)
+     Ajustes do Windows .......... Modo de Jogo, agendador de jogos,
+                                   prioridade alta, antivírus fora da
+                                   pasta do Fortnite, Wi-Fi com menos
+                                   picos de ping, atalhos de teclas de
+                                   acessibilidade desligados (só muda
+                                   o que ainda não estiver certo; na
+                                   1a vez o Wi-Fi cai ~5 s e volta)
+     Limpar cache de internet .... DNS
+     Prioridade alta no jogo ..... o vigia descobre sozinho qual jogo
+                                   abriu e dá prioridade a ele
+     Vigiar temperatura .......... avisa se passar de 95 °C
+     Ao sair, voltar ao Normal ... fechou o jogo -> perfil Normal e
+                                   ventoinhas no automático
+     Spotify ..................... Normal / Leve / Fechar (veja item 3)
+
+  4. Clique em PRONTO. Em poucos segundos aparece a lista do que foi
+     feito e "Tudo pronto. Pode abrir o jogo!".
+  5. Pode fechar o hub e abrir o jogo.
+
+  O VIGIA fica escondido perto do relógio (ícone do raio na bandeja).
+  Ele gasta quase nada (medido: 0,1% de um núcleo da CPU) e:
+    - descobre o jogo sozinho e coloca em prioridade alta;
+    - deixa o Spotify leve se você abrir durante o jogo;
+    - quando você fecha o jogo, mostra um aviso com o tempo jogado e a
+      temperatura máxima, volta tudo ao Normal e se desliga sozinho.
+  Se não abrir nenhum jogo em 30 minutos, ele também se desliga.
+  Para parar antes: botão direito no ícone > "Parar o vigia", ou
+  "Parar" no hub (embaixo do botão azul).
+
+
+---------------------------------------------------------------------
+2) PERFIL DE ENERGIA  (troca na hora)
+---------------------------------------------------------------------
+  Desempenho ... para jogar. Turbo da CPU ligado, Acer em modo
+                 Desempenho, ventoinhas no máximo.
+  Fresco ....... sem turbo, Acer em Equilibrado, ventoinhas no
+                 AUTOMÁTICO. Esquenta e faz menos barulho.
+  Normal ....... navegar, estudar, vídeo, bateria. Plano do Windows,
+                 Acer em Equilibrado e ventoinhas no automático.
+
+  Saiu do jogo e as ventoinhas ficaram no máximo? Clique em Fresco ou
+  Normal: elas voltam para o automático na hora.
+
+
+---------------------------------------------------------------------
+3) SPOTIFY JOGANDO
+---------------------------------------------------------------------
+  Normal ... o Spotify fica do jeito que é.
+  Leve ..... (padrão) o Spotify vai pra prioridade baixa, modo
+             econômico do Windows e solta a RAM que não usa. O SOM NÃO
+             MUDA: a qualidade é a mesma que você escolheu dentro do
+             Spotify (Configurações > Qualidade do áudio). Quando o
+             jogo fecha, ele volta ao normal.
+  Fechar ... fecha o Spotify.
+
+  Quer o máximo de qualidade? Dentro do Spotify, deixe "Qualidade do
+  streaming" em Muito alta. Isso não pesa na CPU; o modo Leve continua
+  valendo.
+
+
+---------------------------------------------------------------------
+4) MODO AVANÇADO - FERRAMENTAS
+---------------------------------------------------------------------
+  Ventoinhas ............... no máximo / no automático / NitroSense.
+  Inicialização do Windows . alavanca para cada programa que abre
+                             sozinho com o Windows.
+  Guia dos jogos ........... configurações dentro de cada jogo.
+  Limpeza .................. 1x por mês. Apaga só temporários velhos.
+  Diagnóstico .............. se algo ficar estranho. Só lê.
+  Checar GPU ............... depois que consertar a GTX 1650.
+  Restaurar tudo ........... desfaz TUDO que o kit mudou.
+
+
+---------------------------------------------------------------------
+5) O HUB ABERTO GASTA?
+---------------------------------------------------------------------
+  Quase nada (medido em 08/12/2026, CPU com 12 núcleos lógicos):
+    hub parado na tela ............ 0,2% da CPU, ~205 MB de RAM
+    hub atrás do jogo/minimizado .. 0,1% da CPU
+    vigia ......................... 0,1% da CPU, ~125 MB de RAM
+  A bolinha que pulsa (vigia ligado) para sozinha quando o hub sai da
+  frente. Mesmo assim, pode fechar o hub antes de jogar - o vigia já
+  cuida de tudo.
+
+  MODO ESCURO: alavanca sol (claro) / lua (escuro) no canto de cima. Troca
+  na hora e o hub lembra. Em Configurações: Escuro, Claro ou Igual ao Windows.
+
+  TESTE DE CALOR (Jogos > Ferramentas): 40 s de carga total; mostra se o
+  processador perde velocidade por CALOR (limpar ventoinhas) ou por
+  LIMITE DE ENERGIA (tomada / perfil Desempenho).
+
+  SEGURANÇA: sem login, nada é enviado para a internet, nenhum dado pessoal
+  é lido. Configurações > Conferir arquivos avisa se o código foi alterado.
+  Quem altera o código deve rodar em PowerShell, na pasta do kit:
+    . .\scripts\comum.ps1; New-Assinaturas
+  para gerar a nova lista de assinaturas (app\assinaturas.json).
+
+
+---------------------------------------------------------------------
+6) ÁUDIO, WI-FI, MOUSE E TECLADO
+---------------------------------------------------------------------
+  HEADSET (fone no P2 do notebook):
+    - Fortnite: Configurações > Áudio > "Fones de ouvido 3D" LIGADO.
+      Quando ligar isso, deixe DESLIGADO o som espacial do Windows
+      (Windows Sonic) e o modo de fone do app "DTS:X Ultra" - os dois
+      juntos embaralham a direção dos passos. Teste dos dois jeitos e
+      fique com o que você ouve melhor.
+    - O fone já está em 96 kHz / 32 bits: não precisa mexer.
+    - "Ducking" do Windows (abaixar volume em chamadas) já desligado.
+  WI-FI (Killer AX1650i, 5 GHz, sinal 83%):
+    - O kit deixou: roaming no mínimo (menos buscas de rede no meio
+      do jogo), preferir 5 GHz, sem agrupar pacotes, rádio sem
+      economia de energia e sem o Windows desligar a placa.
+    - Medido depois: ping no roteador 1 ms, na internet 8 ms.
+    - O que mais ajuda de verdade: jogar perto do roteador, sem
+      parede no meio. Cabo de rede é sempre melhor que Wi-Fi.
+  MOUSE SEM FIO (receptor 2.4 GHz):
+    - Portas USB 3.0 (as azuis) e cabos/pendrives USB 3.0 geram
+      interferência na faixa 2.4 GHz. Use o receptor numa porta longe
+      de pendrive/HD externo; se travar, use um extensor USB comum
+      para deixar o receptor perto do mouse.
+    - Aceleração do mouse já desligada; o plano Desempenho já impede
+      o Windows de "dormir" as portas USB durante o jogo.
+  TECLADO:
+    - Apertar Shift 5x (Teclas de Aderência) ou segurar Shift não
+      abre mais janela no meio do jogo. Os recursos continuam nas
+      Configurações > Acessibilidade se você quiser.
+
+
+---------------------------------------------------------------------
+7) RECURSOS EXTRAS  (Avançado > "Recursos extras")
+---------------------------------------------------------------------
+  Tudo começa DESLIGADO. Cada um tem a sua alavanca; desligar volta
+  como era, e "Restaurar tudo" desliga todos.
+
+  Alavancas (ficam valendo até você desligar):
+    Preparar automático .... abriu um jogo, o notebook se prepara
+                             sozinho com as escolhas do "Preparar
+                             para jogar" (sem fechar launchers e sem
+                             mexer no Wi-Fi). Fecha o jogo, volta ao
+                             normal e fica esperando o próximo. O
+                             vigia fica perto do relógio (0,1% CPU).
+    Histórico de partidas .. salva cada partida: tempo, temperatura
+                             média e máxima, velocidade da CPU e
+                             quantos minutos passou de 90 °C.
+    Limite de carga 80% .... recurso oficial da Acer (o mesmo do
+                             NitroSense). Sua bateria já está em 77%
+                             da capacidade de fábrica: ligar ajuda ela
+                             a durar. Desligue antes de uma viagem.
+    Ponto de restauração ... 1x por semana, no "Preparar para jogar".
+    Jogo sem interrupção ... o Windows Update não reinicia sozinho com
+                             você logado (as atualizações continuam
+                             chegando), não reinicia das 10h às 4h, e
+                             baixa atualizações só da Microsoft usando
+                             no máximo metade da internet.
+
+  Botões (só fazem algo quando você clica):
+    Otimizar VALORANT ...... arquivos do jogo no máximo de FPS (com o
+                             jogo FECHADO). Veja o GUIA-DOS-JOGOS.
+    Teste de ping .......... mede de verdade até o roteador, internet,
+                             São Paulo e EUA (ping, variação, perda).
+    Limpar cache de shaders  para travadinhas depois de atualizar o
+                             driver ou o jogo.
+    Saúde bateria e SSD .... só lê: desgaste da bateria e do SSD.
+    Ver histórico .......... as últimas partidas salvas.
+    Restaurar VALORANT ..... volta os arquivos do jogo como eram.
+
+
+---------------------------------------------------------------------
+SEGURANÇA
+---------------------------------------------------------------------
+  O kit NUNCA faz overclock, undervolt, mexe em voltagem, BIOS,
+  drivers ou serviços do Windows, e nunca usa prioridade "Tempo
+  real". A CPU continua com todas as proteções de temperatura de
+  fábrica. Tudo tem backup e volta com "Restaurar tudo".
+
+  A GTX 1650 está desligada de propósito (defeito de hardware).
+  NÃO reinstale o driver da NVIDIA.

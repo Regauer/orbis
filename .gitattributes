@@ -1,0 +1,11 @@
+﻿# mantém CRLF nos scripts (a verificação de integridade compara o SHA-256 dos arquivos como estão no Windows)
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.bat text eol=crlf
+*.txt text eol=crlf
+*.json text eol=crlf
+*.manifest text eol=crlf
+*.md text eol=lf
+*.png binary
+*.ico binary
+*.webp binary

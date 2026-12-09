@@ -1,0 +1,13 @@
+﻿# dados gerados no uso (informações deste PC, backups, logs, configurações)
+backup/
+relatorios/
+# binários: o Orbis.exe é compilado na 1ª abertura (app/compilar.ps1); DLLs auxiliares são geradas sozinhas
+*.exe
+*.dll
+# sistema / editores
+Thumbs.db
+desktop.ini
+.vscode/
+# copias do registro deste PC e a versao antiga do kit (ficam so no computador)
+backup-*/
+versao-antiga/

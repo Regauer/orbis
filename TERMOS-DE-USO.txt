@@ -1,0 +1,84 @@
+﻿ORBIS - TERMOS DE USO
+Versão 1.0 - dezembro de 2026
+
+Ao clicar em "Li e aceito" e usar o Orbis, você concorda com estes termos.
+Se não concordar, não use o programa.
+
+1. O QUE É O ORBIS
+O Orbis é um programa gratuito que ajusta configurações do Windows para
+jogos e para trabalho (energia, limpeza de arquivos temporários,
+atualizações, drivers, preferências de placa de vídeo e afins).
+Ele usa apenas recursos que o próprio Windows oferece.
+
+2. SEM GARANTIA ("NO ESTADO EM QUE SE ENCONTRA")
+O Orbis é fornecido "como está", sem garantia de nenhum tipo, expressa ou
+implícita, incluindo garantia de funcionamento, de ganho de desempenho ou
+de adequação a um uso específico. Cada computador é diferente e o
+resultado pode variar.
+
+3. LIMITAÇÃO DE RESPONSABILIDADE
+Apesar das medidas de segurança (backup antes de cada mudança, ponto de
+restauração, botão "Restaurar tudo", nada de overclock, voltagem ou BIOS),
+o autor NÃO se responsabiliza por qualquer dano, direto ou indireto,
+incluindo perda de dados, mau funcionamento do sistema, de programas ou
+de peças, perda de contas em jogos, lucros cessantes ou qualquer outro
+prejuízo decorrente do uso ou da impossibilidade de uso do Orbis.
+O uso é por sua conta e risco.
+
+4. SUA RESPONSABILIDADE
+- Mantenha cópia (backup) dos seus arquivos importantes.
+- Leia o que cada função faz antes de confirmar.
+- Use o Orbis apenas em computadores que são seus ou que você tem
+  autorização para configurar.
+- Instalar drivers, esvaziar a Lixeira e apagar arquivos são ações que
+  você confirma; arquivos apagados de vez podem não ter volta.
+- Algumas otimizações de jogos ("Ajustes do Windows" e "Aplicar no jogo"
+  do VALORANT) adicionam a PASTA DO JOGO às exclusões do Windows Defender,
+  para o antivírus não escanear os arquivos do jogo durante a partida.
+  Só a pasta do jogo; cada pasta fica registrada e "Restaurar tudo" remove.
+
+5. JOGOS E ANTI-CHEAT
+O Orbis não injeta nada em jogos, não lê a memória deles e não altera
+seus arquivos de programa: ele só mexe em configurações do Windows e em
+arquivos de configuração que o próprio jogo oferece ao jogador.
+Mesmo assim, as regras de cada jogo são decididas pela empresa do jogo.
+O autor não se responsabiliza por punições aplicadas por terceiros.
+
+6. PRIVACIDADE
+- O Orbis NÃO tem login, NÃO cria conta e NÃO envia dados para o autor
+  nem para terceiros.
+- Ele lê apenas informações técnicas do computador (modelo, peças,
+  temperatura, uso de processador, memória e disco) e guarda tudo na
+  própria pasta do programa (subpasta "backup").
+- Ele não lê documentos, fotos, senhas, histórico, cookies, e-mails ou
+  conversas. A limpeza de navegadores apaga SOMENTE as pastas de cache.
+- As únicas conexões feitas são as do próprio Windows, quando você pede:
+  Windows Update (atualizações e drivers) e testes de ping.
+
+7. SEGURANÇA E INTEGRIDADE DO CÓDIGO
+- O código é aberto e pode ser lido por qualquer pessoa.
+- O Orbis confere se os próprios arquivos foram alterados (em
+  Configurações > Conferir arquivos). Se aparecer "código alterado" e não
+  foi você, apague a pasta e baixe de novo apenas do repositório oficial.
+- Baixe o Orbis somente do repositório oficial do autor no GitHub.
+  Cópias de outros lugares podem ter sido modificadas.
+
+8. VERSÕES MODIFICADAS
+Qualquer pessoa que alterar o código e distribuir uma versão modificada é
+a única responsável por ela. É proibido usar o nome "Orbis" ou estes termos
+para distribuir versões que coletem dados pessoais, contenham código
+malicioso ou causem dano. O autor não responde por versões que não sejam
+as publicadas por ele.
+
+9. MARCAS
+Acer, Nitro, Windows, Intel, NVIDIA, GeForce, Riot Games, VALORANT,
+Epic Games, Fortnite e demais nomes citados pertencem aos seus donos.
+O Orbis não tem ligação nem é endossado por nenhuma dessas empresas.
+
+10. MUDANÇAS NOS TERMOS
+Estes termos podem mudar em versões futuras. Uma nova versão será
+mostrada para aceite na primeira abertura depois da atualização.
+
+11. LEI APLICÁVEL
+Estes termos seguem a legislação brasileira, incluindo o Código Civil, o
+Marco Civil da Internet (Lei 12.965/2014) e a LGPD (Lei 13.709/2018).
