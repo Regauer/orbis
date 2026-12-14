@@ -90,7 +90,8 @@ function Set-AcerVentoinhaNivel([ValidateRange(50, 100)][int]$Pct) {
     $ok = (Invoke-AcerSet 'SetGamingFanSpeed' (($Pct -shl 8) -bor 1)) -and (Invoke-AcerSet 'SetGamingFanSpeed' (($Pct -shl 8) -bor 4))
     if ($ok) { try { Set-Content (Join-Path $PastaBackup 'ventoinha-nivel.txt') $Pct -Encoding ASCII } catch { } }
     return $ok
-}function Set-AcerVentoinhas([ValidateSet('MAX', 'AUTO')][string]$Modo) {
+}
+function Set-AcerVentoinhas([ValidateSet('MAX', 'AUTO')][string]$Modo) {
     $v = if ($Modo -eq 'MAX') { 0x820009 } else { 0x410009 }
     return (Invoke-AcerSet 'SetGamingFanBehavior' $v)
 }
@@ -402,13 +403,40 @@ function Stop-Vigia([switch]$Restaurar) {
         try { $e.Ativo = $false; $e | Select-Object * -ExcludeProperty Vivo | ConvertTo-Json | Set-Content $ArqVigia -Encoding UTF8 } catch { }
     }
     if ($Restaurar) {
-        if (Get-AcerWmi) { [void](Set-AcerVentoinhas AUTO) }
+        Reset-DepoisDoJogo
         [void](Set-SpotifyLeve $false)
     }
 }
+# Marca de "PC preparado para jogo": se o PC desligar no meio, o Orbis desfaz ao ligar
+$ArqJogoAtivo = Join-Path $PastaBackup 'preparado-para-jogo.txt'
+function Set-MarcaJogo([bool]$VoltarNormal) {
+    try { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; Set-Content $ArqJogoAtivo ('VoltarNormal=' + [int]$VoltarNormal + '; ' + (Get-Date).ToString('o')) -Encoding ASCII } catch { }
+}
+# Depois do jogo: ventoinhas no automatico e modo Acer equilibrado; -Plano tambem volta o plano do Windows
+function Reset-DepoisDoJogo([switch]$Plano) {
+    if ($Plano) { [void](Set-PlanoNormal) }
+    elseif (Get-AcerWmi) { [void](Set-AcerModo EQUILIBRADO); [void](Set-AcerVentoinhas AUTO) }
+    Remove-Item $ArqJogoAtivo -Force -ErrorAction SilentlyContinue
+}
+# O PC desligou (ou o vigia fechou) com o jogo preparado: volta ao normal. Devolve $true se desfez algo.
+function Repair-JogoInterrompido {
+    $v = Get-VigiaEstado
+    if ($v -and $v.Vivo) { return $false }
+    $marca = Test-Path $ArqJogoAtivo
+    $velho = [bool]($v -and $v.Ativo -and ($v.Preparado -or $v.Jogo))
+    if (-not ($marca -or $velho)) { return $false }
+    $plano = $false
+    if ($marca) { try { $plano = (Get-Content $ArqJogoAtivo -Raw) -match 'VoltarNormal=1' } catch { } }
+    Reset-DepoisDoJogo -Plano:$plano
+    try { [void](Set-SpotifyLeve $false) } catch { }
+    if ($v -and $v.Ativo) {
+        try { $v | Add-Member -NotePropertyName Ativo -NotePropertyValue $false -Force; $v | Add-Member -NotePropertyName Motivo -NotePropertyValue 'interrompido' -Force; $v | Select-Object * -ExcludeProperty Vivo | ConvertTo-Json | Set-Content $ArqVigia -Encoding UTF8 } catch { }
+    }
+    return $true
+}
 # Espera = modo automatico. Se o "Preparar automatico" estiver ligado
-function Start-Vigia([switch]$Prioridade, [switch]$Temperatura, [switch]$VoltarNormal, [switch]$SpotifyLeve, [switch]$Espera) {
-    $manual = $Prioridade -or $Temperatura -or $VoltarNormal -or $SpotifyLeve
+function Start-Vigia([switch]$Prioridade, [switch]$Temperatura, [switch]$VoltarNormal, [switch]$SpotifyLeve, [switch]$Espera, [switch]$Preparado) {
+    $manual = $Prioridade -or $Temperatura -or $VoltarNormal -or $SpotifyLeve -or $Preparado
     if (-not $Espera) { try { if ((Get-Extras).Auto) { $Espera = [switch]$true } } catch { } }
     Stop-Vigia
     $a = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + (Join-Path $PSScriptRoot 'vigia.ps1') + '"'

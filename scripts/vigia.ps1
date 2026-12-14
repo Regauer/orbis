@@ -8,6 +8,7 @@ $tem = $false
 try { $tem = $mtx.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $tem = $true }
 if (-not $tem) { return }
 
+if (-not $Preparado) { try { [void](Repair-JogoInterrompido) } catch { } }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
@@ -19,7 +20,7 @@ function Ler-Escolhas {
     $script:f = @{ Prioridade = [bool]$o.Prioridade; Temperatura = [bool]$o.Temperatura; VoltarNormal = [bool]$o.VoltarNormal; SpotifyLeve = ($o.Spotify -eq 'LEVE') }
     return $o
 }
-if ($Espera -and -not $Preparado) { [void](Ler-Escolhas) }
+if ($Espera) { [void](Ler-Escolhas) }
 
 # quem e jogo
 $conhecidos = Get-ProcessosDeJogo
@@ -84,6 +85,7 @@ $icone.Visible = $true
 
 $script:vistos = New-Object 'System.Collections.Generic.HashSet[int]'
 $script:pidsJogo = New-Object 'System.Collections.Generic.HashSet[int]'
+$script:inicioPid = @{}
 $script:pidsSpot = New-Object 'System.Collections.Generic.HashSet[int]'
 $script:tick = 0; $script:avisado = $false; $script:inicio = Get-Date; $script:inicioJogo = $null; $script:saindo = $false
 $script:hist = $null
@@ -118,8 +120,7 @@ function Encerrar([string]$motivo) {
     $script:saindo = $true
     $timer.Stop()
     if ($script:pronto) {
-        if (Get-AcerWmi) { if ($script:f.VoltarNormal) { [void](Set-PlanoNormal) } else { [void](Set-AcerVentoinhas AUTO) } }
-        elseif ($script:f.VoltarNormal) { [void](Set-PlanoNormal) }
+        Reset-DepoisDoJogo -Plano:$script:f.VoltarNormal
         if ($script:f.SpotifyLeve) { [void](Set-SpotifyLeve $false) }
     }
     if ($script:inicioJogo) { $script:est.Minutos = [int]((Get-Date) - $script:inicioJogo).TotalMinutes }
@@ -135,7 +136,7 @@ function Encerrar([string]$motivo) {
     $txt = $null
     if ($script:est.Jogo -and $motivo -eq 'fim') {
         $txt = ('{0} fechado · {1} · máx {2} °C' -f $script:est.Jogo, (Duracao-Txt $script:est.Minutos), $script:est.TempMax)
-        if ($script:pronto) { if ($script:f.VoltarNormal) { $txt += "`nPerfil Normal e ventoinhas no automático." } else { $txt += "`nVentoinhas de volta ao automático." } }
+        if ($script:pronto) { if ($script:f.VoltarNormal) { $txt += "`nPerfil Normal e ventoinhas no automático." } else { $txt += "`nVentoinhas de volta ao automático e modo Equilibrado." } }
         $script:est.Ultima = ('{0} · {1} · máx {2} °C' -f $script:est.Jogo, (Duracao-Txt $script:est.Minutos), $script:est.TempMax)
     } elseif ($motivo -eq 'semjogo') { $txt = "Nenhum jogo foi aberto em 30 min.`nVentoinhas de volta ao automático." }
 
@@ -181,7 +182,7 @@ $timer.Add_Tick({
             [void]$ids.Add($p.Id)
             if ($script:pidsJogo.Contains($p.Id) -or -not $script:vistos.Add($p.Id)) { continue }
             $nome = Get-NomeJogo $p
-            if ($nome) { [void]$script:pidsJogo.Add($p.Id); $novos += , @($p, $nome) }
+            if ($nome) { [void]$script:pidsJogo.Add($p.Id); try { $script:inicioPid[$p.Id] = $p.StartTime } catch { }; $novos += , @($p, $nome) }
         }
         if ($novos.Count -and -not $script:est.Jogo) {
             $nome = $novos[0][1]
@@ -197,6 +198,10 @@ $timer.Add_Tick({
             foreach ($n in $novos) { if ($n[0].ProcessName -match $rxAntiCheat) { continue }; try { if ($n[0].PriorityClass -eq 'Normal' -or $n[0].PriorityClass -eq 'AboveNormal') { $n[0].PriorityClass = 'High' } } catch { } }
         }
         $script:pidsJogo.IntersectWith($ids); $script:vistos.IntersectWith($ids)
+        foreach ($id in @($script:pidsJogo)) {
+            $p = $procs | Where-Object { $_.Id -eq $id } | Select-Object -First 1
+            try { if ($script:inicioPid.ContainsKey($id) -and $p.StartTime -ne $script:inicioPid[$id]) { [void]$script:pidsJogo.Remove($id); $script:inicioPid.Remove($id) } } catch { }
+        }
 
         if ($script:est.Jogo -and $script:pidsJogo.Count -eq 0) { Encerrar 'fim'; return }
 

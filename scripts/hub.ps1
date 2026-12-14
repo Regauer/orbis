@@ -2339,6 +2339,7 @@ Atualizar
             $ui.tkDisco.Text = ('{0}  ·  {1}/{2} GB' -f $p.DiscoTipo, $p.DiscoLivreGB, $p.DiscoGB)
         }
     }
+    Enfileirar 'Repair-JogoInterrompido' $null { param($r) if (@($r)[-1] -eq $true) { Mostrar-Msg 'O PC tinha desligado no meio de um jogo: ventoinhas e modo de volta ao normal.' } }
     $ui.btPc.Add_Click({ Abrir-Computador })
     $ui.btTrPc.Add_Click({ Abrir-Computador })
 

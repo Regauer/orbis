@@ -31,6 +31,8 @@ if (Get-AcerWmi) {
     else { [void](Set-AcerVentoinhas AUTO); Resultado 'Ventoinhas no automático' 'info' }
 }
 
+Set-MarcaJogo ([bool]$Op.VoltarNormal)
+
 # 2) ajustes do Windows
 if ($Op.AjustesWindows) {
     $a = Invoke-AjustesWindows
@@ -83,6 +85,9 @@ if ($Op.Auto) { }
 elseif ($querVigia) {
     $ok = Start-Vigia -Prioridade:([bool]$Op.Prioridade) -Temperatura:([bool]$Op.Temperatura) -VoltarNormal:([bool]$Op.VoltarNormal) -SpotifyLeve:($Op.Spotify -eq 'LEVE')
     if ($ok) { Resultado 'Vigia ligado (ícone perto do relógio)' } else { Resultado 'Não consegui ligar o vigia' 'aviso' }
+} elseif ((Get-Extras).Auto) {
+    # automatico ligado: o vigia acompanha este jogo e volta tudo ao normal quando ele fechar
+    [void](Start-Vigia -Espera -Preparado)
 } else { Stop-Vigia }
 
 # 7) memoria
