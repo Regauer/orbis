@@ -12,6 +12,11 @@ function Lista-Nomes($nomes) {
     return (($u[0..1] -join ', ') + ' e mais ' + ($u.Count - 2))
 }
 $jogos = Get-ProcessosDeJogo
+$ramAntes = Get-RamLivreGB; $fechados = @()
+function Contar-Fechados($r) {
+    if ($r.Fechados.Count) { Resultado ('Fechados: ' + (Lista-Nomes $r.Fechados)) }
+    if ($r.Ficaram.Count) { Resultado ('Continuam abertos: ' + (Lista-Nomes $r.Ficaram)) 'aviso' }
+}
 
 # 0) ponto de restauracao semanal
 if (-not $Op.Auto -and (Get-Extras).PontoRestauracao) {
@@ -27,8 +32,15 @@ $perfil = if ($Op.Perfil -eq 'FRESCO') { 'FRESCO' } else { 'DESEMPENHO' }
 if (Set-PerfilEnergia $perfil -Silencioso) { Resultado ('Perfil ' + $(if ($perfil -eq 'FRESCO') { 'Fresco' } else { 'Desempenho' }) + ' ativo') }
 else { Resultado 'Não consegui ativar o perfil de energia' 'aviso' }
 if (Get-AcerWmi) {
+    if ($perfil -eq 'DESEMPENHO' -and (Get-AcerStatus).Modo -ne 'Desempenho') { Resultado 'O notebook não aceitou o modo Desempenho (confira se está na tomada)' 'aviso' }
     if ($Op.Ventoinhas) { if (Set-AcerVentoinhas MAX) { Resultado 'Ventoinhas no máximo' } else { Resultado 'Não consegui ligar as ventoinhas' 'aviso' } }
     else { [void](Set-AcerVentoinhas AUTO); Resultado 'Ventoinhas no automático' 'info' }
+} else {
+    $m = Set-RefrigeracaoJogo ($perfil -eq 'DESEMPENHO' -and [bool]$Op.Ventoinhas)
+    if ($perfil -eq 'DESEMPENHO' -and $Op.Ventoinhas) {
+        if ($m -eq $true) { Resultado 'Modo de máximo desempenho do fabricante ligado' }
+        elseif ($m -eq $false) { Resultado 'O notebook não aceitou o modo de máximo desempenho (confira se está na tomada)' 'aviso' }
+    }
 }
 
 Set-MarcaJogo ([bool]$Op.VoltarNormal)
@@ -45,13 +57,8 @@ if ($Op.FecharProgramas) {
     $achados = @(Get-Process -Name ($AppsForcar + $AppsGentis) -ErrorAction SilentlyContinue | Where-Object { -not $jogos.Contains($_.ProcessName) })
     if ($achados.Count -eq 0) { Resultado 'Nenhum programa pesado aberto' 'info' }
     else {
-        $nomes = @()
-        foreach ($p in $achados) {
-            $nomes += $(if ($NomesApps.ContainsKey($p.ProcessName)) { $NomesApps[$p.ProcessName] } else { $p.ProcessName })
-            if ($AppsGentis -contains $p.ProcessName) { try { [void]$p.CloseMainWindow() } catch { } }
-            else { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
-        }
-        Resultado ('Fechados: ' + (Lista-Nomes $nomes))
+        $r = Stop-Programas $achados $AppsGentis; $fechados += $r.Processos
+        Contar-Fechados $r
     }
 }
 if ($Op.FecharLaunchers) {
@@ -59,25 +66,27 @@ if ($Op.FecharLaunchers) {
     # VALORANT/LoL precisam do Riot Client aberto o tempo todo
     if (Get-Process -Name 'VALORANT*', 'League of Legends', 'LeagueClient*' -ErrorAction SilentlyContinue) { $l = @($l | Where-Object { $_.ProcessName -notlike 'Riot*' }) }
     if ($l.Count) {
-        $nomes = @($l | ForEach-Object { $NomesApps[$_.ProcessName] })
-        foreach ($p in $l) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
-        Resultado ('Launchers fechados: ' + (Lista-Nomes $nomes))
+        $r = Stop-Programas $l; $fechados += $r.Processos
+        Contar-Fechados $r
     }
 }
 
 # 4) Spotify
 $spot = @(Get-Process -Name 'Spotify' -ErrorAction SilentlyContinue)
 switch ($Op.Spotify) {
-    'FECHAR' { if ($spot.Count) { foreach ($p in $spot) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }; Resultado 'Spotify fechado' } }
+    'FECHAR' { if ($spot.Count) { $r = Stop-Programas $spot; $fechados += $r.Processos; Contar-Fechados $r } }
     'NORMAL' { if ($spot.Count) { [void](Set-SpotifyLeve $false); Resultado 'Spotify normal' 'info' } }
     default {
-        if ($spot.Count) { $s = Set-SpotifyLeve $true; Resultado ('Spotify leve (RAM {0} → {1} MB)' -f $s.AntesMB, $s.DepoisMB) }
+        if ($spot.Count) { $s = Set-SpotifyLeve $true; if ($s.Qtd) { Resultado 'Spotify leve: o jogo passa na frente dele' } else { Resultado 'Não consegui deixar o Spotify leve' 'aviso' } }
         else { Resultado 'Spotify fica leve se você abrir durante o jogo' 'info' }
     }
 }
 
 # 5) rede
-if ($Op.LimparDns) { try { & ipconfig /flushdns | Out-Null; Resultado 'Cache de internet (DNS) limpo' } catch { } }
+if ($Op.LimparDns) { try { & ipconfig /flushdns | Out-Null; if ($LASTEXITCODE -eq 0) { Resultado 'Cache de internet (DNS) limpo' } else { Resultado 'Não consegui limpar o cache de internet' 'aviso' } } catch { } }
+
+# o vigia confere daqui a 1 minuto se algum deles abriu de novo
+try { if ($fechados.Count) { Set-Content $ArqFechados $fechados -Encoding UTF8 } else { Remove-Item $ArqFechados -Force -ErrorAction SilentlyContinue } } catch { }
 
 # 6) vigia escondido
 $querVigia = $Op.Prioridade -or $Op.Temperatura -or $Op.VoltarNormal -or ($Op.Spotify -eq 'LEVE')
@@ -90,8 +99,8 @@ elseif ($querVigia) {
     [void](Start-Vigia -Espera -Preparado)
 } else { Stop-Vigia }
 
-# 7) memoria
+# 7) memoria: medida antes e depois
 try {
-    $livre = (Get-CimInstance Win32_OperatingSystem -Property FreePhysicalMemory).FreePhysicalMemory / 1MB
-    Resultado ('RAM livre: {0:N1} GB' -f $livre) 'info'
+    $livre = Get-RamLivreGB
+    if ($ramAntes -and ($livre - $ramAntes) -ge 0.1) { Resultado ('Memória livre: {0:N1} → {1:N1} GB (medido)' -f $ramAntes, $livre) } else { Resultado ('Memória livre: {0:N1} GB' -f $livre) 'info' }
 } catch { }

@@ -22,6 +22,8 @@ function Save-Extra([string]$Nome, [bool]$Valor) {
 function Get-OpcoesPreparar {
     $o = @{ Perfil = 'DESEMPENHO'; Ventoinhas = $true; FecharProgramas = $true; FecharLaunchers = $false; AjustesWindows = $true
             LimparDns = $true; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
+    # pouca memoria: sem escolha salva, o Spotify fecha em vez de ficar leve
+    try { if (Test-Path $ArqComputador) { $ram = (Get-Content $ArqComputador -Raw -Encoding UTF8 | ConvertFrom-Json).RamGB; if ($ram -and $ram -lt 8) { $o.Spotify = 'FECHAR' } } } catch { }
     if (Test-Path $ArqOpcoesPrep) {
         try { $j = Get-Content $ArqOpcoesPrep -Raw | ConvertFrom-Json; foreach ($k in @($o.Keys)) { if ($null -ne $j.$k) { $o[$k] = $j.$k } } } catch { }
     }
@@ -214,18 +216,23 @@ function Clear-CacheShaders {
         @('DirectX', (Join-Path $env:LOCALAPPDATA 'D3DSCache')),
         @('Intel', (Join-Path $env:LOCALAPPDATA 'Intel\ShaderCache')),
         @('NVIDIA', (Join-Path $env:LOCALAPPDATA 'NVIDIA\DXCache')),
-        @('NVIDIA OpenGL', (Join-Path $env:LOCALAPPDATA 'NVIDIA\GLCache'))
+        @('NVIDIA OpenGL', (Join-Path $env:LOCALAPPDATA 'NVIDIA\GLCache')),
+        @('NVIDIA (novo)', (Join-Path $env:USERPROFILE 'AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache')),
+        @('AMD', (Join-Path $env:LOCALAPPDATA 'AMD\DxCache')),
+        @('AMD DX12', (Join-Path $env:LOCALAPPDATA 'AMD\DxcCache')),
+        @('AMD Vulkan', (Join-Path $env:LOCALAPPDATA 'AMD\VkCache'))
     )
-    $total = 0
+    $total = 0; $ficou = 0
     foreach ($p in $pastas) {
         if (-not (Test-Path -LiteralPath $p[1])) { continue }
         $antes = [double](Get-ChildItem -LiteralPath $p[1] -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
         Get-ChildItem -LiteralPath $p[1] -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
         $depois = [double](Get-ChildItem -LiteralPath $p[1] -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
-        $mb = ($antes - $depois) / 1MB; $total += $mb
-        [pscustomobject]@{ T = ('Cache {0}: {1:N0} MB apagados' -f $p[0], $mb); S = 'ok' }
+        $mb = ($antes - $depois) / 1MB; $total += $mb; $resto = $depois / 1MB; $ficou += $resto
+        if ($resto -ge 1) { [pscustomobject]@{ T = ('Cache {0}: {1:N0} MB apagados; {2:N0} MB ficaram (em uso)' -f $p[0], $mb, $resto); S = 'aviso' } }
+        elseif ($mb -ge 1) { [pscustomobject]@{ T = ('Cache {0}: {1:N0} MB apagados' -f $p[0], $mb); S = 'ok' } }
     }
-    if ($total -lt 1) { [pscustomobject]@{ T = 'O cache já estava limpo.'; S = 'info' } }
+    if ($total -lt 1 -and $ficou -lt 1) { [pscustomobject]@{ T = 'O cache já estava limpo.'; S = 'info' } }
     [pscustomobject]@{ T = 'Nas primeiras partidas o jogo recria o cache (pode travar um pouco no começo).'; S = 'info' }
 }
 

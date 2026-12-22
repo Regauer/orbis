@@ -9,6 +9,7 @@ $ArqLog      = Join-Path $PastaRel "log-otimizacao.txt"
 New-Item -ItemType Directory -Force -Path $PastaRel | Out-Null
 
 $ArqPlanoOriginal = Join-Path $PastaBackup "plano-energia-original.txt"
+$ArqFechados      = Join-Path $PastaBackup "fechados.txt"
 $ArqPlanoKit      = Join-Path $PastaBackup "plano-kit.txt"
 $ArqPlanoAntigo   = Join-Path $PastaBackup "plano-fortnite.txt"
 $ArqRegistro      = Join-Path $PastaBackup "registro-original.txt"
@@ -82,7 +83,9 @@ function Invoke-AcerSet([string]$metodo, [uint64]$entrada) {
 }
 function Set-AcerModo([ValidateSet('DESEMPENHO', 'EQUILIBRADO')][string]$Modo) {
     $v = if ($Modo -eq 'DESEMPENHO') { 0x040B } else { 0x010B }
-    return (Invoke-AcerSet 'SetGamingMiscSetting' $v)
+    [void](Invoke-AcerSet 'SetGamingMiscSetting' $v)
+    $l = Invoke-AcerGet 'GetGamingMiscSetting' 0x0B
+    return ($null -ne $l -and (($l -shr 8) -band 0xFF) -eq ($v -shr 8))
 }
 # nivel fixo nas duas ventoinhas; 1 = processador, 4 = placa de video
 function Set-AcerVentoinhaNivel([ValidateRange(50, 100)][int]$Pct) {
@@ -93,7 +96,9 @@ function Set-AcerVentoinhaNivel([ValidateRange(50, 100)][int]$Pct) {
 }
 function Set-AcerVentoinhas([ValidateSet('MAX', 'AUTO')][string]$Modo) {
     $v = if ($Modo -eq 'MAX') { 0x820009 } else { 0x410009 }
-    return (Invoke-AcerSet 'SetGamingFanBehavior' $v)
+    [void](Invoke-AcerSet 'SetGamingFanBehavior' $v)
+    $l = Invoke-AcerGet 'GetGamingFanBehavior' 0x9
+    return ($null -ne $l -and (($l -shr 8) -band 0x3) -eq $(if ($Modo -eq 'MAX') { 2 } else { 1 }))
 }
 # Le sensores reais da Acer
 function Get-AcerStatus {
@@ -169,6 +174,7 @@ function Set-PerfilEnergia([ValidateSet('DESEMPENHO', 'FRESCO')][string]$Perfil,
         @($cpu, 'be337238-0d82-4146-a960-4f3749d470c7', $boost, $(if ($fresco) { 'CPU: turbo DESLIGADO' } else { 'CPU: turbo agressivo' })),
         @($cpu, '36687f9e-e3a5-4dbf-b1dc-15eb381c6863', $epp, ('CPU: preferencia de energia ' + $epp)),
         @($cpu, '0cc5b647-c1df-4637-891a-dec35c318583', '100', 'CPU: sem estacionamento de nucleos'),
+        @($cpu, '94d3a615-a899-4ac5-ae2b-e4d8f634367f', '1', 'CPU: ventoinha antes de reduzir a velocidade'),
         @('2a737441-1930-4402-8d77-b2bebba308a3', '48e6b7a6-50f5-4782-a5d4-53bb8f07e226', '0', 'USB: sem suspensao (mouse/teclado)'),
         @('501a4d13-42af-4429-9fd1-a8218c268e20', 'ee12f906-d277-404b-b6da-e5fa1a576df5', '0', 'PCI Express: sem economia de link'),
         @('19cbb8fa-5279-450e-9fac-8a3d5fedd0c1', '12bbebe6-58d6-4636-95bb-3217ef867c1a', '0', 'Wi-Fi: desempenho maximo'),
@@ -187,13 +193,13 @@ function Set-PerfilEnergia([ValidateSet('DESEMPENHO', 'FRESCO')][string]$Perfil,
     if (Get-AcerWmi) {
         [void](Set-AcerModo $(if ($fresco) { 'EQUILIBRADO' } else { 'DESEMPENHO' }))
         [void](Set-AcerVentoinhas $(if ($fresco) { 'AUTO' } else { 'MAX' }))
-    }
+    } else { [void](Set-RefrigeracaoJogo (-not $fresco)) }
     return $true
 }
 
 # Volta para o plano normal do Windows
 function Set-PlanoNormal {
-    if (Get-AcerWmi) { [void](Set-AcerModo EQUILIBRADO); [void](Set-AcerVentoinhas AUTO) }
+    if (Get-AcerWmi) { [void](Set-AcerModo EQUILIBRADO); [void](Set-AcerVentoinhas AUTO) } else { [void](Set-RefrigeracaoJogo $false) }
     if (Test-Path $ArqPlanoOriginal) {
         $o = (Get-Content $ArqPlanoOriginal -Raw).Trim()
         if ($o) { & powercfg -setactive $o 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { return $true } }
@@ -342,6 +348,22 @@ function Set-ProcessoLeve([System.Diagnostics.Process]$Proc, [bool]$Leve) {
     } catch { return $false }
 }
 
+function Get-RamLivreGB { try { return (Get-CimInstance Win32_OperatingSystem -Property FreePhysicalMemory).FreePhysicalMemory / 1MB } catch { return $null } }
+# Fecha e CONFERE: devolve quem saiu mesmo e quem continua (ou voltou sozinho)
+function Stop-Programas($Procs, [string[]]$Gentis = @()) {
+    $Procs = @($Procs | Where-Object { $_ }); $nomes = @($Procs | ForEach-Object { $_.ProcessName } | Select-Object -Unique)
+    if (-not $nomes.Count) { return [pscustomobject]@{ Fechados = @(); Ficaram = @(); Processos = @() } }
+    foreach ($p in $Procs) {
+        if ($Gentis -contains $p.ProcessName) { try { [void]$p.CloseMainWindow() } catch { } }
+        else { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
+    }
+    for ($i = 0; $i -lt 8; $i++) { Start-Sleep -Milliseconds 500; if ($i -ge 2 -and -not (Get-Process -Name $nomes -ErrorAction SilentlyContinue)) { break } }
+    $vivos = @(Get-Process -Name $nomes -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName } | Select-Object -Unique)
+    $bonito = { param($l) @($l | ForEach-Object { if ($NomesApps.ContainsKey($_)) { $NomesApps[$_] } else { $_ } } | Select-Object -Unique) }
+    $fic = @(& $bonito $vivos)
+    return [pscustomobject]@{ Fechados = @(& $bonito $nomes | Where-Object { $fic -notcontains $_ }); Ficaram = $fic; Processos = @($nomes | Where-Object { $vivos -notcontains $_ }) }
+}
+
 # Programas que abrem com o Windows
 $ChaveRunUsuario   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $ChaveAprovUsuario = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
@@ -416,6 +438,7 @@ function Set-MarcaJogo([bool]$VoltarNormal) {
 function Reset-DepoisDoJogo([switch]$Plano) {
     if ($Plano) { [void](Set-PlanoNormal) }
     elseif (Get-AcerWmi) { [void](Set-AcerModo EQUILIBRADO); [void](Set-AcerVentoinhas AUTO) }
+    else { [void](Set-RefrigeracaoJogo $false) }
     Remove-Item $ArqJogoAtivo -Force -ErrorAction SilentlyContinue
 }
 # O PC desligou (ou o vigia fechou) com o jogo preparado: volta ao normal. Devolve $true se desfez algo.

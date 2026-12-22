@@ -44,7 +44,7 @@ if ($spot.Count -gt 0) {
     Write-Host ("    Spotify aberto ({0} MB)." -f [int](($spot | Measure-Object WorkingSet64 -Sum).Sum / 1MB))
     if (Confirmar "    Vai ouvir musica jogando? (S = deixa aberto e LEVE / Enter = fecha o Spotify)") {
         $r = Set-SpotifyLeve $true
-        Write-Host ("    Spotify em modo leve: prioridade baixa + modo eficiencia. RAM: {0} MB -> {1} MB" -f $r.AntesMB, $r.DepoisMB) -ForegroundColor Green
+        Write-Host ("    Spotify em modo leve: prioridade baixa + modo eficiencia ({0} processos)" -f $r.Qtd) -ForegroundColor Green
         Write-Host "    Dica: deixe o Spotify MINIMIZADO enquanto joga (aberto na tela ele desenha animacoes)." -ForegroundColor DarkGray
     } else {
         $spotifyLeve = $false
@@ -64,12 +64,9 @@ if ($achados.Count -eq 0) {
         Write-Host ("      {0,-26} {1,6} MB" -f $_.Name, [int](($_.Group | Measure-Object WorkingSet64 -Sum).Sum / 1MB))
     }
     if (Confirmar "    Fechar esses programas?") {
-        foreach ($p in $achados) {
-            if ($gentil -contains $p.ProcessName) { try { $p.CloseMainWindow() | Out-Null } catch { } }
-            else { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
-        }
-        Start-Sleep -Seconds 2
-        Write-Host "    Programas fechados." -ForegroundColor Green
+        $r = Stop-Programas $achados $gentil
+        if ($r.Fechados.Count) { Write-Host ("    Fechados: " + ($r.Fechados -join ', ')) -ForegroundColor Green }
+        if ($r.Ficaram.Count) { Write-Host ("    ATENÇÃO, continuam abertos: " + ($r.Ficaram -join ', ')) -ForegroundColor Yellow }
     }
 }
 if ($achadosL.Count -gt 0) {
@@ -77,8 +74,9 @@ if ($achadosL.Count -gt 0) {
     Write-Host ("    Launchers abertos: " + $nomes)
     Write-Host "    (Fortnite precisa da Epic, CS2 da Steam e VALORANT do Riot. Feche só os que NÃO vai usar.)" -ForegroundColor DarkGray
     if (Confirmar "    Fechar TODOS os launchers? (o do seu jogo abre de novo sozinho quando voce clicar no jogo)") {
-        foreach ($p in $achadosL) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
-        Write-Host "    Launchers fechados." -ForegroundColor Green
+        $r = Stop-Programas $achadosL
+        if ($r.Fechados.Count) { Write-Host ("    Fechados: " + ($r.Fechados -join ', ')) -ForegroundColor Green }
+        if ($r.Ficaram.Count) { Write-Host ("    ATENÇÃO, continuam abertos: " + ($r.Ficaram -join ', ')) -ForegroundColor Yellow }
     }
 }
 if (Get-Process -Name 'Discord' -ErrorAction SilentlyContinue) {

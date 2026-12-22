@@ -20,6 +20,14 @@ static class Lancador
                             "Orbis", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
+        string versao = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PowerShell\3\PowerShellEngine", "PowerShellVersion", null) as string;
+        Version v;
+        if (versao == null || !Version.TryParse(versao, out v) || v < new Version(5, 1))
+        {
+            MessageBox.Show("O Orbis precisa do Windows 10 ou 11.\n\nEste computador tem uma versao mais antiga do Windows.",
+                            "Orbis", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
         string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
         var info = new ProcessStartInfo(ps,
             "-NoProfile -ExecutionPolicy Bypass -STA -File \"" + hub + "\"");

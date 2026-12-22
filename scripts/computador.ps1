@@ -3,11 +3,34 @@
 
 $ArqComputador = Join-Path $PastaBackup 'computador.json'
 
+# nome da placa de video -> dedicada ou nao, e forca para jogos (1 basica, 2 media, 3 forte)
+function Get-TipoGpu([string]$Nome) {
+    $n = ($Nome -replace '\((R|TM|C)\)', '' -replace '\s{2,}', ' ').Trim()
+    $ded = $n -match 'NVIDIA|GeForce|Quadro|Radeon (RX|Pro|HD 8[5-9]|R[579] M?\d|5[2-6]\d|6[23]\d)|Arc (Pro )?(A\d{3}|B[57]\d0)'
+    if ($n -match 'RX Vega (3|6|7|8|9|10|11)\b|Vega \d+ Graphics|Radeon Graphics') { $ded = $false }
+    if (-not $ded) { return @{ Dedicada = $false; Classe = 1 } }
+    $c = 2
+    if ($n -match 'GeForce (GT |MX ?\d|[678]\d\dM?\b|9[1-4]\dM)|Quadro (K|M|P)[1-6]\d\d\b|Radeon (HD|R[57] |5[2-6]\d|6[0-3]\d)|Arc A3') { $c = 1 }
+    elseif ($n -match 'RTX ?(20[78]0|30[6-9]0|40[6-9]0|50[6-9]0|[A]?[4-6]000)|RX ?(6[7-9]\d0|7[7-9]\d0|90\d0)|Arc B[57]\d0|Arc A7') { $c = 3 }
+    return @{ Dedicada = $true; Classe = $c }
+}
+function Get-TipoDisco($Barramento, $Midia) {
+    if ("$Barramento" -eq 'NVMe') { return 'SSD NVMe' }
+    if ("$Barramento" -in 'SD', 'MMC') { return 'eMMC (memória lenta, soldada)' }
+    if ("$Midia" -eq 'SSD') { return 'SSD' }
+    if ("$Midia" -eq 'HDD') { return 'HD (disco mecânico)' }
+    return 'Disco'
+}
+# muda quando a pasta do Orbis e levada para outro computador
+function Get-IdPlaca {
+    try { $b = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction Stop; return ("$($b.SystemManufacturer)|$($b.SystemProductName)|$($b.BaseBoardProduct)") } catch { return '' }
+}
+
 function Get-PerfilComputador([switch]$Novo) {
     if (-not $Novo -and (Test-Path $ArqComputador)) {
-        try { return (Get-Content $ArqComputador -Raw | ConvertFrom-Json) } catch { }
+        try { $g = Get-Content $ArqComputador -Raw -Encoding UTF8 | ConvertFrom-Json; if ($g.Versao -eq 2 -and $g.Placa -eq (Get-IdPlaca)) { return $g } } catch { }
     }
-    $p = [ordered]@{ Data = (Get-Date).ToString('o') }
+    $p = [ordered]@{ Data = (Get-Date).ToString('o'); Versao = 2; Placa = (Get-IdPlaca) }
 
     # aparelho
     try {
@@ -16,6 +39,8 @@ function Get-PerfilComputador([switch]$Novo) {
         $p.Notebook = [bool](@(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).Count) -or ($cs.PCSystemType -eq 2)
         $p.RamGB = [Math]::Round($cs.TotalPhysicalMemory / 1GB)
     } catch { }
+    # PC montado: a BIOS vem com texto de fabrica
+    if ($p.Modelo -match 'O\.E\.M|System Product|Default string|^\s*$') { $p.Fabricante = ''; $p.Modelo = $(if ($p.Notebook) { 'Notebook' } else { 'PC montado' }) }
     if ($p.Fabricante -match 'Acer') { $p.Nome = ($p.Modelo -replace '^Nitro', 'Nitro') }
 
     # processador
@@ -39,8 +64,9 @@ function Get-PerfilComputador([switch]$Novo) {
     try {
         foreach ($g in @(Get-CimInstance Win32_VideoController)) {
             $nome = [string]$g.Name
-            if ($nome -match 'Microsoft Basic|Remote|Virtual|Parsec|Meta') { continue }
-            $ded = $nome -match 'NVIDIA|GeForce|RTX|GTX|Radeon RX|Radeon Pro|Arc A|Arc B'
+            if ($nome -match 'Microsoft Basic|V[ií]deo B[aá]sico') { $p.VideoBasico = $true }
+            if ($nome -match 'Microsoft Basic|V[ií]deo B[aá]sico|Remote|Virtual|Parsec|Meta') { continue }
+            $ded = (Get-TipoGpu $nome).Dedicada
             $gpus += [pscustomobject]@{ Nome = $nome; Dedicada = $ded; Ok = ($g.Status -eq 'OK' -and $g.ConfigManagerErrorCode -eq 0); Driver = $g.DriverVersion }
         }
         # placa dedicada que o Windows ve com erro
@@ -61,7 +87,7 @@ function Get-PerfilComputador([switch]$Novo) {
         $dk = Get-Partition -DriveLetter ($env:SystemDrive.TrimEnd(':')) | Get-Disk
         $fis = Get-PhysicalDisk | Where-Object { $_.DeviceId -eq [string]$dk.Number } | Select-Object -First 1
         $p.Disco = [string]$dk.FriendlyName
-        $p.DiscoTipo = $(if ($dk.BusType -eq 'NVMe') { 'SSD NVMe' } elseif ($fis.MediaType -eq 'SSD') { 'SSD' } elseif ($fis.MediaType -eq 'HDD') { 'HD (disco mecânico)' } else { [string]$fis.MediaType })
+        $p.DiscoTipo = Get-TipoDisco $dk.BusType $fis.MediaType
         $vol = Get-Volume -DriveLetter ($env:SystemDrive.TrimEnd(':'))
         $p.DiscoGB = [Math]::Round($vol.Size / 1GB); $p.DiscoLivreGB = [Math]::Round($vol.SizeRemaining / 1GB)
     } catch { }
@@ -80,13 +106,9 @@ function Get-PerfilComputador([switch]$Novo) {
     try { $p.LimiteCarga = ($null -ne (Get-Carga80)) } catch { }
 
     # classe do PC para jogos: 1 = fraco, 2 = medio, 3 = forte
-    $classe = 1
-    if ($p.GpuDedicadaOk) {
-        $classe = 2
-        if ($p.GpuPrincipal -match 'RTX ?(30[6-9]0|40[6-9]0|50\d0)|RX ?(6[7-9]00|7[7-9]00|9\d{3})') { $classe = 3 }
-    } elseif ($p.GpuPrincipal -match 'Iris Xe|Arc|Radeon 7[6-9]0M|Radeon 8[0-9]0M') { $classe = 1 }
+    $classe = $(if ($p.GpuDedicadaOk) { ($boa | ForEach-Object { (Get-TipoGpu $_.Nome).Classe } | Measure-Object -Maximum).Maximum } else { 1 })
     $p.Classe = $classe
-    $p.ClasseNome = @('', 'Básico (placa de vídeo integrada)', 'Intermediário', 'Forte')[$classe]
+    $p.ClasseNome = @('', $(if ($p.GpuDedicadaOk) { 'Básico (placa dedicada de entrada)' } else { 'Básico (placa de vídeo integrada)' }), 'Intermediário', 'Forte')[$classe]
 
     try { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; ([pscustomobject]$p | ConvertTo-Json -Depth 4) | Set-Content $ArqComputador -Encoding UTF8 } catch { }
     return [pscustomobject]$p
@@ -96,35 +118,39 @@ function Get-PerfilComputador([switch]$Novo) {
 function Get-ResumoComputador([switch]$Novo) {
     $p = Get-PerfilComputador -Novo:$Novo
     $r = @()
-    $nome = $(if ($p.Modelo) { "$($p.Fabricante) $($p.Modelo)" } else { 'Computador' })
+    $nome = $(if ($p.Modelo) { "$($p.Fabricante) $($p.Modelo)".Trim() } else { 'Computador' })
     $r += [pscustomobject]@{ T = ('{0}  ·  {1}' -f $nome, $(if ($p.Notebook) { 'notebook' } else { 'computador de mesa' })); S = 'info' }
-    $r += [pscustomobject]@{ T = ('Processador: {0} ({1} núcleos)' -f $p.Cpu, $p.Nucleos); S = 'ok' }
-    $ram = 'Memória: {0} GB' -f $p.RamGB
+    $r += [pscustomobject]@{ T = $(if ($p.Cpu) { 'Processador: {0} ({1} núcleos)' -f $p.Cpu, $p.Nucleos } else { 'Processador: o Windows não informou' }); S = 'ok' }
+    $ni = 'o Windows não informou'
+    $ram = 'Memória: ' + $(if ($p.RamGB) { '{0} GB' -f $p.RamGB } else { $ni })
     if ($p.Pentes -ge 2) { $ram += $(if ($p.DualChannel) { ' em dual-channel' + $(if (-not $p.GpuDedicadaOk) { ' (ótimo para a placa integrada)' } else { '' }) } else { ' (pentes no mesmo canal)' }) }
-    elseif ($p.Pentes -eq 1) { $ram += ' em 1 pente só (com 2 pentes a placa integrada rende bem mais)' }
-    $r += [pscustomobject]@{ T = $ram; S = $(if ($p.RamGB -lt 8) { 'aviso' } else { 'ok' }) }
-    $gTxt = 'Placa de vídeo: ' + $(if ($p.GpuPrincipal) { $p.GpuPrincipal } else { 'não identificada' })
+    elseif ($p.Pentes -eq 1) { $ram += ' em 1 pente só (com 2 pentes ' + $(if ($p.GpuDedicadaOk) { 'os jogos ficam mais estáveis)' } else { 'a placa integrada rende bem mais)' }) }
+    $r += [pscustomobject]@{ T = $ram; S = $(if ($p.RamGB -and $p.RamGB -lt 8) { 'aviso' } else { 'ok' }) }
+    $gTxt = 'Placa de vídeo: ' + $(if ($p.GpuPrincipal) { $p.GpuPrincipal } elseif ($p.VideoBasico) { 'sem driver (o Windows está usando o vídeo básico; instale o driver do fabricante)' } else { $ni })
     if ($p.GpuDedicadaDefeito) { $gTxt += '  ·  a placa dedicada está com defeito; o kit usa só a integrada' }
-    $r += [pscustomobject]@{ T = $gTxt; S = $(if ($p.GpuDedicadaDefeito) { 'aviso' } else { 'ok' }) }
-    $r += [pscustomobject]@{ T = ('Disco: {0} ({1} GB livres de {2} GB)' -f $p.DiscoTipo, $p.DiscoLivreGB, $p.DiscoGB); S = $(if ($p.DiscoTipo -match 'HD' -or $p.DiscoLivreGB -lt 20) { 'aviso' } else { 'ok' }) }
-    $r += [pscustomobject]@{ T = ('Tela: {0}x{1} a {2} Hz' -f $p.TelaLargura, $p.TelaAltura, $p.TelaHz); S = 'ok' }
+    $r += [pscustomobject]@{ T = $gTxt; S = $(if ($p.GpuDedicadaDefeito -or $p.VideoBasico) { 'aviso' } else { 'ok' }) }
+    $r += [pscustomobject]@{ T = $(if ($p.DiscoGB) { 'Disco: {0} ({1} GB livres de {2} GB)' -f $p.DiscoTipo, $p.DiscoLivreGB, $p.DiscoGB } else { 'Disco: ' + $ni }); S = $(if ($p.DiscoTipo -match '^(HD|eMMC)' -or ($p.DiscoGB -and $p.DiscoLivreGB -lt 20)) { 'aviso' } else { 'ok' }) }
+    $r += [pscustomobject]@{ T = $(if ($p.TelaLargura) { 'Tela: {0}x{1} a {2} Hz' -f $p.TelaLargura, $p.TelaAltura, $p.TelaHz } else { 'Tela: ' + $ni }); S = 'ok' }
     $r += [pscustomobject]@{ T = ('Para jogos, seu computador é: ' + $p.ClasseNome); S = 'info' }
     # o que o kit faz com isso
     if ($p.Classe -le 1) { $r += [pscustomobject]@{ T = 'Jogos: o kit vai recomendar resolução baixa (esticada nos de tiro) e gráficos no mínimo'; S = 'info' } }
     elseif ($p.Classe -eq 2) { $r += [pscustomobject]@{ T = 'Jogos: o kit vai recomendar gráficos médios na resolução da tela'; S = 'info' } }
     else { $r += [pscustomobject]@{ T = 'Jogos: dá para usar gráficos altos; o kit foca em FPS estável'; S = 'info' } }
     if ($p.Notebook) { $r += [pscustomobject]@{ T = 'Notebook: jogue sempre NA TOMADA (na bateria o FPS cai pela metade)'; S = 'info' } }
-    if ($p.AcerVentoinhas) { $r += [pscustomobject]@{ T = 'Controle das ventoinhas da Acer: disponível'; S = 'ok' } }
+    $cv = $null; try { $cv = Get-ControleVentoinha } catch { }
+    if ($cv -and $cv.Tipo -eq 'Nenhum') { $cv = $null }
+    if ($cv -and $cv.Tipo -eq 'Windows') { $r += [pscustomobject]@{ T = 'Ventoinhas: controladas pelo Windows (dá para escolher a política de refrigeração)'; S = 'info' } }
+    elseif ($cv) { $r += [pscustomobject]@{ T = ('Controle das ventoinhas (' + $cv.Tipo + '): disponível'); S = 'ok' } }
     else { $r += [pscustomobject]@{ T = 'Controle de ventoinhas: não disponível neste aparelho (opções escondidas)'; S = 'info' } }
     if ($p.TelaHz -ge 100) { $r += [pscustomobject]@{ T = ('Tela de {0} Hz: nos jogos, limite o FPS perto de {0}' -f $p.TelaHz); S = 'info' } }
     # plano sob medida: o Orbis se adapta ao que este PC tem
-    if ($p.RamGB -lt 8) { $r += [pscustomobject]@{ T = 'Pouca memória: o Orbis vai priorizar fechar programas em segundo plano e aliviar o navegador (é onde mais ganha)'; S = 'aviso' } }
+    if ($p.RamGB -and $p.RamGB -lt 8) { $r += [pscustomobject]@{ T = 'Pouca memória: o Orbis vai priorizar fechar programas em segundo plano e aliviar o navegador (é onde mais ganha)'; S = 'aviso' } }
     elseif ($p.RamGB -ge 16) { $r += [pscustomobject]@{ T = 'Memória de sobra: dá para manter o navegador aberto enquanto joga'; S = 'ok' } }
-    if ($p.DiscoTipo -match 'HD') { $r += [pscustomobject]@{ T = 'Disco HD (mecânico): menos programas na inicialização e limpeza fazem muita diferença. Um SSD é a melhor troca para este PC'; S = 'aviso' } }
-    if ($p.DiscoLivreGB -lt 20) { $r += [pscustomobject]@{ T = 'Pouco espaço livre: comece pelo "Deixar o PC em dia" na área Trabalho'; S = 'aviso' } }
+    if ($p.DiscoTipo -match '^(HD|eMMC)') { $r += [pscustomobject]@{ T = 'Disco lento: menos programas na inicialização e limpeza fazem muita diferença. Se der para trocar, um SSD é o que mais ajuda este PC'; S = 'aviso' } }
+    if ($p.DiscoGB -and $p.DiscoLivreGB -lt 20) { $r += [pscustomobject]@{ T = 'Pouco espaço livre: comece pelo "Deixar o PC em dia" na área Trabalho'; S = 'aviso' } }
     if (-not $p.GpuDedicadaOk) { $r += [pscustomobject]@{ T = 'Sem placa de vídeo dedicada funcionando: as opções de GPU ficam desligadas e nada é alterado nelas'; S = 'info' } }
     else { $r += [pscustomobject]@{ T = 'Placa dedicada OK: dá para escolher app por app qual placa usar'; S = 'ok' } }
-    if ($p.Nucleos -le 4) { $r += [pscustomobject]@{ T = 'Processador com poucos núcleos: feche o navegador e o Discord antes de jogar para ganhar FPS'; S = 'info' } }
+    if ($p.Nucleos -and $p.Nucleos -le 4) { $r += [pscustomobject]@{ T = 'Processador com poucos núcleos: feche o navegador e o Discord antes de jogar para ganhar FPS'; S = 'info' } }
     if ($p.Notebook -and -not $p.AcerVentoinhas) { $r += [pscustomobject]@{ T = 'Notebook: use em superfície dura (não na cama) para não esquentar'; S = 'info' } }
     $r += [pscustomobject]@{ T = 'O Orbis guardou esta análise e ajusta as dicas e as opções ao seu PC. Dá para refazer em Configurações'; S = 'info' }
     return $r

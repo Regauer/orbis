@@ -5,29 +5,67 @@ function Item-T([string]$t, [string]$s = 'ok') { [pscustomobject]@{ T = $t; S = 
 function Tamanho-Txt([double]$b) {
     if ($b -ge 1GB) { '{0:N1} GB' -f ($b / 1GB) } elseif ($b -ge 1MB) { '{0:N0} MB' -f ($b / 1MB) } elseif ($b -gt 0) { '{0:N0} KB' -f ($b / 1KB) } else { '0 MB' }
 }
+# mede o espaco OCUPADO no disco (nao o tamanho anunciado) e nunca entra em atalhos de pasta
+function Initialize-OrbisDisco {
+    if ('OrbisDisco' -as [type]) { return }
+    Add-Type -TypeDefinition @"
+using System; using System.IO; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class OrbisDisco {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern uint GetCompressedFileSizeW(string f, out uint alto);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool DeleteFileW(string f);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool RemoveDirectoryW(string f);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SetFileAttributesW(string f, uint a);
+    static void Varrer(string raiz, List<FileInfo> arqs, List<DirectoryInfo> dirs) {
+        var pilha = new Stack<DirectoryInfo>(); pilha.Push(new DirectoryInfo(raiz));
+        while (pilha.Count > 0) {
+            FileSystemInfo[] itens;
+            try { itens = pilha.Pop().GetFileSystemInfos(); } catch { continue; }
+            foreach (var i in itens) {
+                if ((i.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                var d = i as DirectoryInfo;
+                if (d != null) { dirs.Add(d); pilha.Push(d); } else arqs.Add((FileInfo)i);
+            }
+        }
+    }
+    static long Ocupa(FileInfo f) {
+        uint alto; uint baixo = GetCompressedFileSizeW(@"\\?\" + f.FullName, out alto);
+        if (baixo == 0xFFFFFFFF && Marshal.GetLastWin32Error() != 0) { try { return f.Length; } catch { return 0; } }
+        return ((long)alto << 32) + baixo;
+    }
+    static bool Velho(FileSystemInfo i, int dias) { return dias <= 0 || i.LastWriteTime < DateTime.Now.AddDays(-dias); }
+    public static long Medir(string raiz, int dias) {
+        var a = new List<FileInfo>(); var d = new List<DirectoryInfo>(); Varrer(raiz, a, d);
+        long s = 0; foreach (var f in a) if (Velho(f, dias)) s += Ocupa(f);
+        return s;
+    }
+    public static void Limpar(string raiz, int dias) {
+        var a = new List<FileInfo>(); var d = new List<DirectoryInfo>(); Varrer(raiz, a, d);
+        foreach (var f in a) {
+            if (!Velho(f, dias)) continue;
+            string p = @"\\?\" + f.FullName;
+            if ((f.Attributes & FileAttributes.ReadOnly) != 0) SetFileAttributesW(p, 128);
+            DeleteFileW(p);
+        }
+        d.Sort((x, y) => y.FullName.Length.CompareTo(x.FullName.Length));
+        foreach (var p in d) if (dias <= 0 || p.CreationTime < DateTime.Now.AddDays(-dias)) RemoveDirectoryW(@"\\?\" + p.FullName);
+    }
+}
+"@
+}
 function Soma-Pasta([string]$p, [int]$dias = 0) {
     if (-not $p -or -not (Test-Path -LiteralPath $p)) { return 0 }
-    $lim = (Get-Date).AddDays(-$dias)
-    $s = 0
-    foreach ($f in [IO.Directory]::EnumerateFiles($p, '*', [IO.SearchOption]::AllDirectories)) {
-        try { $i = New-Object IO.FileInfo $f; if ($dias -eq 0 -or $i.LastWriteTime -lt $lim) { $s += $i.Length } } catch { }
-    }
-    return $s
+    Initialize-OrbisDisco
+    return [OrbisDisco]::Medir((Get-Item -LiteralPath $p -Force).FullName, $dias)
 }
+# apaga e mede de novo: devolve so o que saiu do disco
 function Limpar-Pasta([string]$p, [int]$dias = 0) {
-    # apaga ARQUIVOS e depois as subpastas vazias; a pasta em si fica
     if (-not $p -or -not (Test-Path -LiteralPath $p)) { return 0 }
-    $lim = (Get-Date).AddDays(-$dias); $liberado = 0
-    foreach ($f in @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue)) {
-        if ($dias -gt 0 -and $f.LastWriteTime -ge $lim) { continue }
-        try { $t = $f.Length; Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $liberado += $t } catch { }
-    }
-    foreach ($d in @(Get-ChildItem -LiteralPath $p -Recurse -Directory -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending)) {
-        try { if (-not (Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction Stop)) { Remove-Item -LiteralPath $d.FullName -Force -ErrorAction Stop } } catch { }
-    }
-    return $liberado
+    Initialize-OrbisDisco
+    $c = (Get-Item -LiteralPath $p -Force).FullName
+    $antes = [OrbisDisco]::Medir($c, $dias)
+    [OrbisDisco]::Limpar($c, $dias)
+    return [Math]::Max(0, $antes - [OrbisDisco]::Medir($c, $dias))
 }
-
 # navegadores: so as pastas de CACHE
 $Navegadores = @(
     @{ Nome = 'Google Chrome'; Proc = 'chrome'; Base = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data') }
@@ -86,15 +124,27 @@ function Get-ItensFaxina {
     $er = 0; foreach ($p in $PastasErros) { $er += Soma-Pasta $p 30 }
     $r += [pscustomobject]@{ Id = 'Erros'; Nome = 'Relatórios de erro antigos'; Desc = 'travamentos com mais de 30 dias'; B = $er; Aviso = '' }
     $wu = (Soma-Pasta $PastaDO) + (Soma-Pasta $PastaWUDown 10)
-    $r += [pscustomobject]@{ Id = 'Atualizacoes'; Nome = 'Sobras de atualizações'; Desc = 'downloads do Windows Update já instalados'; B = $wu; Aviso = '' }
+    $r += [pscustomobject]@{ Id = 'Atualizacoes'; Nome = 'Sobras de atualizações'; Desc = 'cópias de downloads do Windows Update; ele pode baixar de novo'; B = $wu; Aviso = '' }
     return $r
 }
 
+# Frase com o que saiu e o que ficou, sempre medidos
+function Resultado-Faxina([string]$Nome, [double]$Saiu, [double]$Ficou) {
+    if ($Ficou -gt 1MB) { return (Item-T ('{0}: {1} liberados; {2} ficaram (em uso)' -f $Nome, (Tamanho-Txt $Saiu), (Tamanho-Txt $Ficou)) 'aviso') }
+    if ($Saiu -le 0) { return (Item-T ($Nome + ': já estava limpo') 'info') }
+    return (Item-T ('{0}: {1} liberados' -f $Nome, (Tamanho-Txt $Saiu)))
+}
+function Get-LivreDisco { try { return [double](New-Object IO.DriveInfo ($env:SystemDrive)).AvailableFreeSpace } catch { return 0 } }
+
 function Invoke-Faxina([string[]]$Ids) {
-    $res = @(); $total = 0
+    $res = @(); $total = 0; $livre = Get-LivreDisco
     foreach ($id in $Ids) {
         switch ($id) {
-            'Temp' { $b = (Limpar-Pasta $env:TEMP 1) + (Limpar-Pasta (Join-Path $env:SystemRoot 'Temp') 1); $total += $b; $res += Item-T ('Temporários: ' + (Tamanho-Txt $b) + ' liberados') }
+            'Temp' {
+                $wt = Join-Path $env:SystemRoot 'Temp'
+                $b = (Limpar-Pasta $env:TEMP 1) + (Limpar-Pasta $wt 1); $total += $b
+                $res += Resultado-Faxina 'Temporários' $b ((Soma-Pasta $env:TEMP 1) + (Soma-Pasta $wt 1))
+            }
             'Lixeira' {
                 $lx = Get-TamanhoLixeira
                 try { Clear-RecycleBin -Force -ErrorAction Stop } catch { }
@@ -104,31 +154,39 @@ function Invoke-Faxina([string[]]$Ids) {
                 }
                 $dep = Get-TamanhoLixeira; $b = [Math]::Max(0, $lx.B - $dep.B); $total += $b
                 if ($dep.N -gt 0) { $res += Item-T ('Lixeira: saíram ' + (Tamanho-Txt $b) + ', mas ' + $dep.N + ' item(ns) ficaram (em uso ou sem permissão)') 'aviso' }
-                else { $res += Item-T ('Lixeira esvaziada de verdade: ' + (Tamanho-Txt $b) + ' (conferido)') }
+                else { $res += Item-T ('Lixeira vazia: ' + (Tamanho-Txt $b) + ' liberados') }
             }
             'Navegadores' {
-                $b = 0; $pulados = @()
+                $b = 0; $fica = 0; $pulados = @()
                 foreach ($n in $Navegadores) {
                     $pastas = @(Get-PastasCacheNavegador $n); if (-not $pastas.Count) { continue }
                     if (Get-Process -Name $n.Proc -ErrorAction SilentlyContinue) { $pulados += $n.Nome; continue }
-                    foreach ($p in $pastas) { $b += Limpar-Pasta $p }
+                    foreach ($p in $pastas) { $b += Limpar-Pasta $p; $fica += Soma-Pasta $p }
                 }
-                $total += $b; $res += Item-T ('Cache dos navegadores: ' + (Tamanho-Txt $b) + ' liberados')
-                if ($pulados.Count) { $res += Item-T ('Pulei ' + ($pulados -join ', ') + ' porque estava aberto') 'aviso' }
+                $total += $b
+                if ($b -gt 0 -or -not $pulados.Count) { $res += Resultado-Faxina 'Cache dos navegadores' $b $fica }
+                if ($pulados.Count) { $res += Item-T ('Não limpei ' + ($pulados -join ', ') + ' porque estava aberto') 'aviso' }
             }
-            'Erros' { $b = 0; foreach ($p in $PastasErros) { $b += Limpar-Pasta $p 30 }; $total += $b; $res += Item-T ('Relatórios de erro: ' + (Tamanho-Txt $b) + ' liberados') }
+            'Erros' {
+                $b = 0; $fica = 0; foreach ($p in $PastasErros) { $b += Limpar-Pasta $p 30; $fica += Soma-Pasta $p 30 }
+                $total += $b; $res += Resultado-Faxina 'Relatórios de erro' $b $fica
+            }
             'Atualizacoes' {
-                $b = Soma-Pasta $PastaDO
-                try { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop } catch { $b = Limpar-Pasta $PastaDO }
-                $b += Limpar-Pasta $PastaWUDown 10
-                $total += $b; $res += Item-T ('Sobras de atualizações: ' + (Tamanho-Txt $b) + ' liberados')
+                $antes = (Soma-Pasta $PastaDO) + (Soma-Pasta $PastaWUDown 10)
+                try { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop } catch { }
+                [void](Limpar-Pasta $PastaWUDown 10)
+                $fica = (Soma-Pasta $PastaDO) + (Soma-Pasta $PastaWUDown 10)
+                $b = [Math]::Max(0, $antes - $fica); $total += $b
+                $res += Resultado-Faxina 'Sobras de atualizações' $b $fica
             }
         }
     }
-    $res = @(Item-T ('Total liberado de verdade: ' + (Tamanho-Txt $total) + '  (medido antes e depois)') 'info') + $res
-    return $res
+    $agora = Get-LivreDisco
+    $topo = @(Item-T $(if ($total -gt 0) { 'Saíram do disco: ' + (Tamanho-Txt $total) + ' (medido antes e depois)' } else { 'Nada foi liberado desta vez' }) 'info')
+    if ($livre -gt 0 -and $agora -gt 0) { $topo += Item-T ('Espaço livre em {0} {1:N1} GB → {2:N1} GB' -f $env:SystemDrive, ($livre / 1GB), ($agora / 1GB)) 'info' }
+    $res += Item-T 'Cache e temporários voltam a crescer com o uso: é normal' 'info'
+    return ($topo + $res)
 }
-
 # ATUALIZACOES
 function Get-StatusAtualizacoes {
     $r = @{ Pendentes = -1; Lista = @(); UltimaDias = -1; Reiniciar = $false; Erro = '' }
@@ -178,7 +236,7 @@ function Get-RelatorioAtualizacoes {
     else { $r += Item-T 'Nenhum aparelho com problema de driver' }
     if ($d.Velhos.Count) {
         $r += Item-T ('Drivers com mais de 3 anos: ' + (($d.Velhos | Select-Object -First 3) -join ', ')) 'info'
-        $r += Item-T 'Drivers: atualize pelo app do fabricante (Acer Care Center / Intel Driver & Support Assistant)' 'info'
+        $r += Item-T 'Drivers: atualize pelo app do fabricante (MyASUS, Acer Care Center, Lenovo Vantage...) ou pelo Windows Update' 'info'
     }
     return $r
 }

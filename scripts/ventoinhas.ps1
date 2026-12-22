@@ -2,6 +2,7 @@
 # Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
 
 $ArqPoliticaOriginal = Join-Path $PastaBackup 'refrigeracao-original.txt'
+$ArqModoFabricante = Join-Path $PastaBackup 'modo-fabricante-original.txt'
 $GuidSubCpu = '54533251-82be-4824-96c1-47b60b740d00'
 $GuidPolitica = '94d3a615-a899-4ac5-ae2b-e4d8f634367f'
 
@@ -35,6 +36,9 @@ function Get-AsusDispositivoTermico($atk) {
     return $null
 }
 
+# codigo de cada nivel, na ordem Silencioso, Equilibrado, Turbo
+function Get-AsusCodigos([int]$Id) { if ($Id -eq 0x00110019) { return @(1, 0, 2) } else { return @(2, 0, 1) } }
+
 function Get-PoliticaRefrigeracao {
     $q = (& powercfg /qh SCHEME_CURRENT $GuidSubCpu $GuidPolitica 2>$null) -join "`n"
     # 1a linha "...: 0x0000000N" = valor na tomada
@@ -60,7 +64,7 @@ function Get-ControleVentoinha {
     if ($atk) {
         $d = Get-AsusDispositivoTermico $atk
         if ($d) {
-            $i = switch ($d.Atual) { 2 { 0 } 1 { 2 } default { 1 } }
+            $i = [Array]::IndexOf((Get-AsusCodigos $d.Id), $d.Atual); if ($i -lt 0) { $i = 1 }
             return [pscustomobject]@{ Tipo = 'Asus'; Niveis = @('Silencioso', 'Equilibrado', 'Turbo'); Atual = $i; App = $app; Dica = 'Modo de refrigeração da ASUS (o mesmo do Fn+F5).' }
         }
     }
@@ -80,13 +84,13 @@ function Set-NivelVentoinha([string]$Tipo, [int]$Indice) {
         }
         'Lenovo' {
             $lz = Get-LenovoGameZone; if (-not $lz) { return $false }
-            try { [void](Invoke-CimMethod -InputObject $lz -MethodName SetSmartFanMode -Arguments @{ Data = [uint32]($Indice + 1) } -ErrorAction Stop); return $true } catch { return $false }
+            try { [void](Invoke-CimMethod -InputObject $lz -MethodName SetSmartFanMode -Arguments @{ Data = [uint32]($Indice + 1) } -ErrorAction Stop); Start-Sleep -Milliseconds 300; return ([int](Invoke-CimMethod -InputObject $lz -MethodName GetSmartFanMode -ErrorAction Stop).Data -eq ($Indice + 1)) } catch { return $false }
         }
         'Asus' {
             $atk = Get-AsusAtk; if (-not $atk) { return $false }
             $d = Get-AsusDispositivoTermico $atk; if (-not $d) { return $false }
-            $v = switch ($Indice) { 0 { 2 } 2 { 1 } default { 0 } }
-            try { [void](Invoke-CimMethod -InputObject $atk -MethodName DEVS -Arguments @{ Device_ID = [uint32]$d.Id; Control_status = [uint32]$v } -ErrorAction Stop); return $true } catch { return $false }
+            $v = (Get-AsusCodigos $d.Id)[$Indice]
+            try { [void](Invoke-CimMethod -InputObject $atk -MethodName DEVS -Arguments @{ Device_ID = [uint32]$d.Id; Control_status = [uint32]$v } -ErrorAction Stop); Start-Sleep -Milliseconds 300; return ((Get-AsusDispositivoTermico $atk).Atual -eq $v) } catch { return $false }
         }
         'Windows' {
             $atual = Get-PoliticaRefrigeracao
@@ -100,9 +104,39 @@ function Set-NivelVentoinha([string]$Tipo, [int]$Indice) {
     return $false
 }
 
+# ASUS e Lenovo: modo mais forte durante o jogo e, no fim, o modo que a pessoa usava
+# Devolve $null quando o PC nao tem esse controle
+function Set-RefrigeracaoJogo([bool]$Jogo) {
+    if (Get-AcerWmi) { return $null }
+    if (-not $Jogo -and -not (Test-Path $ArqModoFabricante)) { return $null }
+    $c = Get-ControleVentoinha
+    if ($c.Tipo -notin 'Asus', 'Lenovo') { return $null }
+    if ($Jogo) {
+        if (-not (Test-Path $ArqModoFabricante)) { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; Set-Content $ArqModoFabricante $c.Atual -Encoding ASCII }
+        return (Set-NivelVentoinha $c.Tipo 2)
+    }
+    $n = 1; try { $n = [Math]::Max(0, [Math]::Min(2, [int](Get-Content $ArqModoFabricante -ErrorAction Stop))) } catch { }
+    $ok = Set-NivelVentoinha $c.Tipo $n
+    if ($ok) { Remove-Item $ArqModoFabricante -Force -ErrorAction SilentlyContinue }
+    return $ok
+}
+# Confere no aparelho se o perfil pegou mesmo
+function Test-PerfilAplicado([string]$Perfil) {
+    if ((Get-PerfilAtual) -ne $Perfil) { return $false }
+    if (Get-AcerWmi) {
+        $s = Get-AcerStatus
+        if ($Perfil -eq 'DESEMPENHO') { return ($s.Modo -eq 'Desempenho' -and $s.Ventoinha -eq 'Maximo') }
+        return ($s.Modo -eq 'Equilibrado' -and $s.Ventoinha -eq 'Auto')
+    }
+    $c = Get-ControleVentoinha
+    if ($Perfil -eq 'DESEMPENHO' -and $c.Tipo -in 'Asus', 'Lenovo') { return ($c.Atual -eq 2) }
+    return $true
+}
+
 # Usado pelo Restaurar e pelo "ao sair, voltar ao normal"
 function Reset-Ventoinhas {
     if (Get-AcerWmi) { [void](Set-AcerVentoinhas AUTO) }
+    elseif (Test-Path $ArqModoFabricante) { [void](Set-RefrigeracaoJogo $false) }
     elseif (Get-LenovoGameZone) { [void](Set-NivelVentoinha 'Lenovo' 1) }
     elseif (Get-AsusAtk) { [void](Set-NivelVentoinha 'Asus' 1) }
     if (Test-Path $ArqPoliticaOriginal) {

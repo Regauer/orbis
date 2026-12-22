@@ -97,6 +97,7 @@ try {
     # animacoes na taxa da tela
     $hzTela = 60; try { $hzTela = [int](@(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentRefreshRate -gt 0 } | Measure-Object CurrentRefreshRate -Maximum).Maximum) } catch { }
     if ($hzTela -lt 60) { $hzTela = 60 } elseif ($hzTela -gt 240) { $hzTela = 240 }
+    $pcSemAceleracao = ([Windows.Media.RenderCapability]::Tier -shr 16) -eq 0
     try { [Windows.Media.Animation.Timeline]::DesiredFrameRateProperty.OverrideMetadata([Windows.Media.Animation.Timeline], (New-Object Windows.FrameworkPropertyMetadata ([object][int]$hzTela))) } catch { }
     # "subir 2" no hover em pixels inteiros
     $escalaTela = 1.0; try { $gx = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $escalaTela = $gx.DpiY / 96; $gx.Dispose() } catch { }
@@ -797,7 +798,7 @@ try {
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             [[ic E895 teal 30]]
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="11,0,8,0">
-              <TextBlock Style="{StaticResource Item}" Text="Ventoinhas no máximo"/>
+              <TextBlock x:Name="txSwVent" Style="{StaticResource Item}" Text="Ventoinhas no máximo"/>
               <TextBlock Style="{StaticResource Sub}" Text="mais frio, mais barulho"/>
             </StackPanel>
             <CheckBox x:Name="swVent" Grid.Column="2" Style="{StaticResource Alavanca}"/>
@@ -1239,7 +1240,7 @@ try {
     function Salvar-Config { try { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; $script:cfg | ConvertTo-Json | Set-Content $ArqConfig -Encoding UTF8 } catch { } }
     $script:cfg = [pscustomobject]@{ Abrir = 'PERGUNTAR'; Tema = 'ESCURO'; Logo = $true; Anim = $true; Eco = $false; Dicas = $true; Avisos = $true; Pular = @() }
     try { $lido = Get-Content $ArqConfig -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json; foreach ($p in $lido.PSObject.Properties) { if ($script:cfg.PSObject.Properties[$p.Name]) { $script:cfg.($p.Name) = $p.Value } } } catch { }
-    $script:semAnim = -not $script:cfg.Anim
+    $script:semAnim = $pcSemAceleracao -or -not $script:cfg.Anim
     $script:tema = $(switch ($script:cfg.Tema) { 'CLARO' { 'CLARO' } 'WINDOWS' { if (Tema-Windows) { 'ESCURO' } else { 'CLARO' } } default { 'ESCURO' } })
     while ($script:reabrir) {
     $script:reabrir = $false
@@ -1256,7 +1257,7 @@ try {
                    'trkPerfil', 'thPerfil', 'segDesemp', 'segFresco', 'segNormal', 'pnlAvancado',
                    'stCpu', 'stFans', 'stAcer', 'stVent', 'fvAuto', 'fv50', 'fv70', 'fvMax', 'trkFan', 'thFan', 'txNitro', 'btNitro',
                    'btInicio', 'btGuia', 'btLimpeza', 'btDiag', 'btGpu', 'btRestaurar', 'stMsg', 'btAjuda',
-                   'btVoltarP', 'trkPP', 'thPP', 'ppDesemp', 'ppFresco', 'swVent', 'stFecharSub', 'swFechar', 'swLaunchers', 'swAjustes', 'swDns',
+                   'btVoltarP', 'trkPP', 'thPP', 'ppDesemp', 'ppFresco', 'swVent', 'txSwVent', 'stFecharSub', 'swFechar', 'swLaunchers', 'swAjustes', 'swDns',
                    'swPrioridade', 'swTemp', 'swVoltar', 'trkSp', 'thSp', 'spNormal', 'spLeve', 'spFechar', 'btPronto',
                    'tfTitulo', 'tfCarregando', 'tfSpin', 'tfCarregandoTxt', 'tfIcone', 'tfIconeG', 'tfCard', 'tfLista', 'tfBotoes', 'btTfVoltar', 'btTfFechar',
                    'btVoltarI', 'inLista', 'btTema', 'knTema', 'icTema', 'btExtras', 'pgExtras', 'btVoltarE', 'swxAuto', 'swxHist', 'swxCarga', 'swxPonto', 'swxSemInt',
@@ -1931,10 +1932,11 @@ Atualizar
     $ui.btTema.Add_Click({ Trocar-Tema; $script:cfg.Tema = $script:tema; Salvar-Config })
     $ui.btTemaE.Add_Click({ Trocar-Tema; $script:cfg.Tema = $script:tema; Salvar-Config })
     Marcar-Alavanca $false
-    $ui.btPararVigia.Add_Click({ Executar-Acao 'Stop-Vigia -Restaurar; if ((Get-Extras).Auto) { [void](Start-Vigia -Espera) }; $true' 'Vigia parado. Ventoinhas no automático.' 'Não consegui parar o vigia.' })
-    $ui.segDesemp.Add_Click({ Marcar-Perfil 'DESEMPENHO'; Executar-Acao 'Set-PerfilEnergia DESEMPENHO -Silencioso' 'Desempenho: turbo, modo Desempenho e ventoinhas no máximo.' 'Não consegui ativar o perfil.' })
-    $ui.segFresco.Add_Click({ Marcar-Perfil 'FRESCO'; Executar-Acao 'Set-PerfilEnergia FRESCO -Silencioso' 'Fresco: sem turbo e ventoinhas no automático.' 'Não consegui ativar o perfil.' })
-    $ui.segNormal.Add_Click({ Marcar-Perfil 'NORMAL'; Executar-Acao 'Set-PlanoNormal' 'Normal: economia e ventoinhas no automático.' 'Não consegui ativar o plano normal.' })
+    $ui.btPararVigia.Add_Click({ Executar-Acao 'Stop-Vigia -Restaurar; $e = Get-VigiaEstado; $ok = -not ($e -and $e.Vivo); if ((Get-Extras).Auto) { [void](Start-Vigia -Espera) }; $ok' 'Vigia parado e refrigeração de volta ao normal.' 'Não consegui parar o vigia.' })
+    $emParte = 'Ficou só em parte: confira se o notebook está na tomada e tente de novo.'
+    $ui.segDesemp.Add_Click({ Marcar-Perfil 'DESEMPENHO'; Executar-Acao '[void](Set-PerfilEnergia DESEMPENHO -Silencioso); Test-PerfilAplicado DESEMPENHO' $(switch ($script:fanTipo) { 'Acer' { 'Desempenho: turbo, modo Desempenho e ventoinhas no máximo.' } { $_ -in 'Asus', 'Lenovo' } { 'Desempenho: turbo e modo de máximo desempenho do fabricante.' } default { 'Desempenho: turbo ligado.' } }) $emParte })
+    $ui.segFresco.Add_Click({ Marcar-Perfil 'FRESCO'; Executar-Acao '[void](Set-PerfilEnergia FRESCO -Silencioso); Test-PerfilAplicado FRESCO' $(if ($script:fanTipo -eq 'Acer') { 'Fresco: sem turbo e ventoinhas no automático.' } else { 'Fresco: sem turbo, esquenta menos.' }) $emParte })
+    $ui.segNormal.Add_Click({ Marcar-Perfil 'NORMAL'; Executar-Acao '[void](Set-PlanoNormal); Test-PerfilAplicado NORMAL' $(if ($script:fanTipo -eq 'Acer') { 'Normal: economia e ventoinhas no automático.' } else { 'Normal: o plano que o seu PC usava.' }) $emParte })
     # ventoinhas: os botoes mudam conforme o que o PC oferece
     $script:fanTipo = 'Acer'; $script:fanN = 4
     function Marcar-Fan([string]$v, [bool]$anim = $true) {
@@ -1965,6 +1967,7 @@ Atualizar
             $ui.secVent.Visibility = 'Visible'; $ui.grdVent.Visibility = 'Visible'
             $ui.secVent.Text = $(switch ($c.Tipo) { 'Windows' { 'Refrigeração' } 'Acer' { 'Ventoinhas' } default { 'Ventoinhas (modo do fabricante)' } })
             $ui.trkFan.Parent.ToolTip = $c.Dica
+            if ($c.Tipo -in 'Asus', 'Lenovo') { $ui.txSwVent.Text = 'Modo de máximo desempenho'; $ui.swVent.Parent.Visibility = 'Visible'; $ui.swVent.IsChecked = [bool]$script:op.Ventoinhas }
             $bts = @($ui.fvAuto, $ui.fv50, $ui.fv70, $ui.fvMax)
             $script:fanN = $c.Niveis.Count
             if ($c.Tipo -ne 'Acer') {
@@ -2203,7 +2206,7 @@ Atualizar
             Lixeira = '• Lixeira: esvazia a Lixeira do Windows.'
             Navegadores = '• Cache dos navegadores: cópias de sites guardadas para abrir mais rápido.'
             Erros = '• Relatórios de erro: registros de travamentos com mais de 30 dias.'
-            Atualizacoes = '• Sobras de atualizações: instaladores de atualizações que já foram instaladas.'
+            Atualizacoes = '• Sobras de atualizações: cópias de downloads do Windows Update. Se alguma ainda for necessária, ele baixa de novo.'
         }
         $faz = 'Vou apagar só isto:' + "`n" + ((@($ids | ForEach-Object { $explica[$_] }) | Where-Object { $_ }) -join "`n")
         $nota = 'Tudo isso o Windows e os programas recriam sozinhos quando precisam. Os sites podem abrir um pouquinho mais devagar só na primeira vez.'
@@ -2212,8 +2215,10 @@ Atualizar
         if (-not (Perguntar-Antes $chaveFx 'Antes de limpar' $faz 'Seus documentos, fotos, programas, senhas, favoritos e logins dos sites não são tocados.' $nota 'Limpar')) { return }
         Rodar-Tarefa 'Limpando…' 'Apagando só sobras e cache. Pode levar um minuto.' ('param($i) ' + $comumTxt + 'Invoke-Faxina $i') $ids {
             param($res)
-            $ui.tfTitulo.Text = 'PC em dia!'
-            Mostrar-Resultado @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] }) 'Os programas em uso podem ter segurado alguns arquivos; eles saem na próxima vez.' $false
+            $itens = @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] })
+            $sobrou = (-not $itens.Count) -or @($itens | Where-Object { $_.S -eq 'aviso' }).Count -gt 0
+            $ui.tfTitulo.Text = $(if ($sobrou) { 'Limpei o que deu' } else { 'PC em dia!' })
+            Mostrar-Resultado $itens $(if ($sobrou) { 'O que ficou está em uso. Feche os programas e limpe de novo.' } else { 'Tudo conferido depois de limpar.' }) $false
         }
     })
     $ui.btFaxina.Add_Click({ Abrir-Faxina })
@@ -2309,6 +2314,7 @@ Atualizar
             param($res)
             $p = @($res)[-1]; if (-not $p) { return }
             $script:pc = $p
+            if ($p.RamGB -and $p.RamGB -lt 8 -and -not (Test-Path $ArqOpcoes)) { $script:op.Spotify = 'FECHAR' }
             Configurar-Ventoinhas
             if ($script:modoTeste -and -not $script:fichaFeita) {
                 $script:fichaFeita = $true
@@ -2329,7 +2335,7 @@ Atualizar
             $ui.tkRamTot.Text = ('{0} GB  ·  {1} pente(s)' -f $p.RamGB, $p.Pentes)
             $ui.tkRamVel.Text = $(if ($p.RamMHz) { '{0} MHz' -f $p.RamMHz } else { '—' })
             $ui.tkRamCanal.Text = $(if ($p.DualChannel) { 'Dual channel' } else { 'Single channel' })
-            $ui.tkGpu.Text = [string]$p.GpuPrincipal; $ui.tkGpu.ToolTip = [string]$p.GpuPrincipal
+            $ui.tkGpu.Text = $(if ($p.GpuPrincipal) { [string]$p.GpuPrincipal } elseif ($p.VideoBasico) { 'sem driver' } else { '—' }); $ui.tkGpu.ToolTip = [string]$p.GpuPrincipal
             $gp = @($p.Gpus | Where-Object { $_.Nome -eq $p.GpuPrincipal } | Select-Object -First 1)
             $ui.tkGpuDrv.Text = $(if ($gp.Count -and $gp[0].Driver) { [string]$gp[0].Driver } else { '—' })
             $ui.tkGpuDed.Text = $(if ($p.GpuDedicadaOk) { 'OK' } elseif ($p.GpuDedicadaDefeito) { 'com defeito (desligada)' } else { 'não tem' })
@@ -2546,7 +2552,7 @@ Atualizar
     $ui.cfCla.Add_Click({ Mudar-Config 'Tema' 'CLARO'; if ($script:escuroAgora) { Trocar-Tema } })
     $ui.cfWin.Add_Click({ Mudar-Config 'Tema' 'WINDOWS'; if ((Tema-Windows) -ne $script:escuroAgora) { Trocar-Tema } })
     $ui.swCfLogo.Add_Click({ $script:cfg.Logo = [bool]$ui.swCfLogo.IsChecked; Salvar-Config })
-    $ui.swCfAnim.Add_Click({ $script:cfg.Anim = [bool]$ui.swCfAnim.IsChecked; $script:semAnim = -not $script:cfg.Anim; Salvar-Config })
+    $ui.swCfAnim.Add_Click({ $script:cfg.Anim = [bool]$ui.swCfAnim.IsChecked; $script:semAnim = $pcSemAceleracao -or -not $script:cfg.Anim; Salvar-Config })
     $ui.swCfEco.Add_Click({ $script:cfg.Eco = [bool]$ui.swCfEco.IsChecked; $timer.Interval = [TimeSpan]::FromSeconds($(if ($script:cfg.Eco) { 15 } else { 5 })); Salvar-Config })
     $ui.swCfAvisos.Add_Click({ $script:cfg.Avisos = [bool]$ui.swCfAvisos.IsChecked; if ($script:cfg.Avisos) { $script:cfg.Pular = @(); $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' }; Salvar-Config })
     $ui.swCfDicas.Add_Click({ $script:cfg.Dicas = [bool]$ui.swCfDicas.IsChecked; [Windows.Controls.ToolTipService]::SetIsEnabled($win, $script:cfg.Dicas); Salvar-Config })

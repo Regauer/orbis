@@ -95,6 +95,7 @@ O guia completo está em [COMO-USAR.txt](COMO-USAR.txt).
 - **Nada trava a janela:** todo trabalho pesado roda em *runspaces* em segundo plano (STA quando precisa de COM/Shell), com fila e `DispatcherTimer` para devolver o resultado à interface.
 - **APIs do Windows:** WMI/CIM (hardware, sensores, contadores de desempenho), **Windows Update Agent COM API** (busca e instalação de drivers), `DwmSetWindowAttribute` (barra de título escura), `SHEmptyRecycleBin`, `Checkpoint-Computer` (pontos de restauração) e as WMI da Acer, Lenovo e ASUS (ventoinhas), com a política de refrigeração do Windows como alternativa em qualquer PC.
 - **Hardware heterogêneo:** um perfil do computador (`Get-PerfilComputador`) decide a classe do PC e quais opções aparecem. Recursos de um fabricante só aparecem quando o hardware responde.
+- **Resultado conferido:** a limpeza mede o espaço realmente ocupado no disco antes e depois, e cada comando de ventoinha, energia ou programa fechado é lido de volta. Se não funcionou, o Orbis diz.
 - **Segurança por padrão:** backups antes de cada mudança, restauração completa, bloqueio de drivers de hardware defeituoso, exclusão de pastas de nuvem e uma explicação calma antes das ações importantes (que o usuário pode dispensar) e animações na taxa de atualização da tela (60, 120, 144 Hz…).
 
 ## Estrutura
@@ -116,6 +117,9 @@ Orbis/
 │   ├── recursos.ps1       # Raio-X, Placar, Teste de calor, integridade
 │   ├── gpu.ps1            # preferência de GPU por aplicativo
 │   └── restaurar.ps1      # desfaz tudo a partir dos backups
+├── testes/
+│   ├── simular-pcs.ps1    # 17 computadores simulados: ASUS, Lenovo, Acer, Dell, HP, PCs montados…
+│   └── limpeza.ps1        # confere se a limpeza e o fechamento de programas dizem a verdade
 ├── docs/prints/           # capturas de tela
 ├── TERMOS-DE-USO.txt
 └── COMO-USAR.txt

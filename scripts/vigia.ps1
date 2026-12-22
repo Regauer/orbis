@@ -8,7 +8,8 @@ $tem = $false
 try { $tem = $mtx.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $tem = $true }
 if (-not $tem) { return }
 
-if (-not $Preparado) { try { [void](Repair-JogoInterrompido) } catch { } }
+# so ao esperar um jogo: o vigia aberto pelo Preparar nao pode desfazer o que acabou de ser aplicado
+if ($Espera -and -not $Preparado) { try { [void](Repair-JogoInterrompido) } catch { } }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
@@ -111,7 +112,7 @@ function Preparar-Sozinho([string]$jogo) {
     try { [void](& (Join-Path $PSScriptRoot 'preparar.ps1') -Op $o) } catch { }
     $script:pronto = $true
     $perf = $(if ($o.Perfil -eq 'FRESCO') { 'Fresco' } else { 'Desempenho' })
-    $icone.ShowBalloonTip(5000, 'Orbis', ('{0} abriu: preparei o notebook ({1}{2}).' -f $jogo, $perf, $(if ($o.Ventoinhas) { ', ventoinhas no máximo' } else { '' })), [System.Windows.Forms.ToolTipIcon]::Info)
+    $icone.ShowBalloonTip(5000, 'Orbis', ('{0} abriu: preparei o notebook ({1}{2}).' -f $jogo, $perf, $(if ($o.Ventoinhas -and (Get-AcerWmi)) { ', ventoinhas no máximo' } else { '' })), [System.Windows.Forms.ToolTipIcon]::Info)
 }
 
 # Desfaz o que foi feito para o jogo e sai
@@ -209,6 +210,14 @@ $timer.Add_Tick({
             foreach ($s in @(Get-Process -Name 'Spotify' -ErrorAction SilentlyContinue)) {
                 if ($script:pidsSpot.Add($s.Id)) { [void](Set-ProcessoLeve $s $true) }
             }
+        }
+
+        # 1 minuto depois do Preparar: o que foi fechado continua fechado?
+        if ($script:pronto -and (Test-Path $ArqFechados) -and ($agora - (Get-Item $ArqFechados).LastWriteTime).TotalSeconds -ge 60) {
+            $n = @(Get-Content $ArqFechados -Encoding UTF8 | Where-Object { $_ }); Remove-Item $ArqFechados -Force -ErrorAction SilentlyContinue
+            $volta = @($procs | Where-Object { $n -contains $_.ProcessName } | ForEach-Object { if ($NomesApps.ContainsKey($_.ProcessName)) { $NomesApps[$_.ProcessName] } else { $_.ProcessName } } | Select-Object -Unique)
+            $script:est.Voltaram = $volta; Salvar-Estado
+            if ($volta.Count -and -not $script:est.Jogo) { $icone.ShowBalloonTip(5000, 'Orbis', ('Abriram de novo: ' + ($volta -join ', ') + '.'), [System.Windows.Forms.ToolTipIcon]::Info) }
         }
 
         if (($script:tick % 2) -eq 0 -and ($script:est.Jogo -or $script:f.Temperatura)) {
