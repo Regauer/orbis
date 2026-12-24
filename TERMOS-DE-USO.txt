@@ -23,7 +23,9 @@ o autor NÃO se responsabiliza por qualquer dano, direto ou indireto,
 incluindo perda de dados, mau funcionamento do sistema, de programas ou
 de peças, perda de contas em jogos, lucros cessantes ou qualquer outro
 prejuízo decorrente do uso ou da impossibilidade de uso do Orbis.
-O uso é por sua conta e risco.
+O uso é por sua conta e risco. As funções da tela "Impacto alto" podem reduzir a
+proteção do Windows, apagar dados de apps removidos ou não ter volta; o Orbis
+avisa o risco de cada uma antes de aplicar.
 
 4. SUA RESPONSABILIDADE
 - Mantenha cópia (backup) dos seus arquivos importantes.

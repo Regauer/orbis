@@ -147,6 +147,10 @@ if (-not (Test-Path $ArqIniOriginal)) {
     } catch { Write-Host ("    ERRO: " + $_.Exception.Message) -ForegroundColor Red; $tudoOk = $false }
 } else { Write-Host "    Fortnite mantido como esta." -ForegroundColor Gray }
 
+# 4b) funcoes de impacto alto e internet
+Titulo "[4b] Funções de impacto alto..."
+foreach ($r in @(Undo-Impactos)) { Write-Host ("    " + $r.T) -ForegroundColor $(if ($r.S -eq 'aviso') { 'Yellow' } else { 'Green' }); if ($r.S -eq 'aviso') { $tudoOk = $false } }
+
 # 5) arquiva o backup
 if ($tudoOk) {
     try {

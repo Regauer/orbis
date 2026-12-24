@@ -56,19 +56,6 @@ function Invoke-AjustesWindows {
         } catch { $erros++ }
     }
 
-    # 3) Agendador multimidia do Windows com foco em jogos
-    try {
-        $sp = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'
-        $vals = @(@($sp, 'SystemResponsiveness', 10, 'DWord'), @($sp, 'NetworkThrottlingIndex', [int]-1, 'DWord'),
-                  @("$sp\Tasks\Games", 'GPU Priority', 8, 'DWord'), @("$sp\Tasks\Games", 'Priority', 6, 'DWord'),
-                  @("$sp\Tasks\Games", 'Scheduling Category', 'High', 'String'), @("$sp\Tasks\Games", 'SFIO Priority', 'High', 'String'))
-        foreach ($v in $vals) {
-            $atual = $null; try { $atual = (Get-ItemProperty -Path $v[0] -Name $v[1] -ErrorAction Stop).($v[1]) } catch { }
-            if ("$atual" -ne "$($v[2])") { Set-RegComBackup $v[0] $v[1] $v[2] $v[3] }
-        }
-        $feitos++
-    } catch { $erros++ }
-
     # 4) Antivirus nao escaneia a pasta do Fortnite durante o jogo
     try {
         $arqDef = Join-Path $PastaBackup 'defender-exclusoes.txt'

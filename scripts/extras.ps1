@@ -21,7 +21,7 @@ function Save-Extra([string]$Nome, [bool]$Valor) {
 # Escolhas do "Preparar para jogar"
 function Get-OpcoesPreparar {
     $o = @{ Perfil = 'DESEMPENHO'; Ventoinhas = $true; FecharProgramas = $true; FecharLaunchers = $false; AjustesWindows = $true
-            LimparDns = $true; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
+            LimparDns = $false; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
     # pouca memoria: sem escolha salva, o Spotify fecha em vez de ficar leve
     try { if (Test-Path $ArqComputador) { $ram = (Get-Content $ArqComputador -Raw -Encoding UTF8 | ConvertFrom-Json).RamGB; if ($ram -and $ram -lt 8) { $o.Spotify = 'FECHAR' } } } catch { }
     if (Test-Path $ArqOpcoesPrep) {

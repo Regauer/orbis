@@ -58,6 +58,7 @@ function Get-RaioX {
     elseif ($dias -gt 7) { $r += It ('Ligado há {0:N0} dias sem reiniciar: reiniciar limpa a memória e termina atualizações' -f $dias) 'aviso'; $nota -= 6 }
     # programas que abrem com o Windows
     try { $ini = @(Get-CimInstance Win32_StartupCommand -ErrorAction Stop).Count; if ($ini -gt 12) { $r += It ("$ini programas abrem junto com o Windows: desligue os que não usa em Inicialização") 'aviso'; $nota -= 6 } } catch { }
+    try { if (Test-VelocidadePresa) { $r += It 'O Windows está segurando a velocidade do processador no dia a dia: veja Impacto alto > Destravar a velocidade' 'aviso'; $nota -= 10 } } catch { }
     if (-not @($r | Where-Object { $_.S -eq 'aviso' }).Count) { $r = @(It 'Nada de errado agora: o PC está livre para usar') + $r }
     $nota = [Math]::Max(5, $nota)
     $r = @(It ('Saúde do PC agora: {0}/100' -f $nota) $(if ($nota -ge 80) { 'ok' } elseif ($nota -ge 55) { 'info' } else { 'aviso' })) + $r
@@ -65,15 +66,36 @@ function Get-RaioX {
 }
 
 # PLACAR
-$ArqPlacar = Join-Path $PastaKit 'backup\placar.csv'
+$ArqPlacar = Join-Path $PastaKit 'backup\placar-2.csv'
+function Initialize-OrbisLeitura {
+    if ('OrbisLeitura' -as [type]) { return }
+    Add-Type -TypeDefinition @"
+using System; using System.Diagnostics; using System.Runtime.InteropServices; using Microsoft.Win32.SafeHandles;
+public static class OrbisLeitura {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFileW(string f, uint a, uint s, IntPtr p, uint c, uint fl, IntPtr t);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(SafeFileHandle h, IntPtr b, int n, out int lido, IntPtr o);
+    [DllImport("kernel32.dll")] static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr n, uint t, uint p);
+    [DllImport("kernel32.dll")] static extern bool VirtualFree(IntPtr a, UIntPtr n, uint t);
+    // le direto do disco, sem a copia que o Windows guarda na memoria
+    public static double MBs(string f) {
+        const int B = 1048576; IntPtr m = VirtualAlloc(IntPtr.Zero, (UIntPtr)B, 0x3000, 4);
+        try { using (var h = CreateFileW(f, 0x80000000, 1, IntPtr.Zero, 3, 0x20000000, IntPtr.Zero)) {
+            if (h.IsInvalid) return 0; long t = 0; int n; var s = Stopwatch.StartNew();
+            while (ReadFile(h, m, B, out n, IntPtr.Zero) && n > 0) t += n;
+            return t / 1048576.0 / s.Elapsed.TotalSeconds; } } finally { VirtualFree(m, UIntPtr.Zero, 0x8000); }
+    }
+}
+"@
+}
 function Invoke-Placar {
-    # CPU: quantos calculos SHA-256 em 3 s
-    $sha = [Security.Cryptography.SHA256]::Create(); $buf = New-Object byte[] 4096; $n = 0
-    $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 3000) { [void]$sha.ComputeHash($buf); $n++ }
-    $cpu = [int]($n / 300)
+    # CPU: o melhor de 3 rodadas de 1 s, para um programa de fundo nao estragar a conta
+    $sha = [Security.Cryptography.SHA256]::Create(); $buf = New-Object byte[] 4096; $cpu = 0; $sw = New-Object Diagnostics.Stopwatch
+    foreach ($v in 1..3) { $n = 0; $sw.Restart(); while ($sw.ElapsedMilliseconds -lt 1000) { [void]$sha.ComputeHash($buf); $n++ }; $cpu = [Math]::Max($cpu, [int]($n / 100)) }
     $arq = Join-Path $PastaKit 'backup\placar-teste.tmp'; $dado = New-Object byte[] (8MB); (New-Object Random).NextBytes($dado)
-    $sw.Restart(); $fs = New-Object IO.FileStream $arq, 'Create', 'Write', 'None', 1MB, 'WriteThrough'; for ($i = 0; $i -lt 16; $i++) { $fs.Write($dado, 0, $dado.Length) }; $fs.Close(); $esc = 128 / $sw.Elapsed.TotalSeconds
-    $sw.Restart(); $fs = [IO.File]::OpenRead($arq); while ($fs.Read($dado, 0, $dado.Length) -gt 0) { }; $fs.Close(); $lei = 128 / [Math]::Max(0.001, $sw.Elapsed.TotalSeconds)
+    # disco: o melhor de 3, porque a gravacao varia muito de uma vez para outra
+    $esc = 0
+    foreach ($v in 1..3) { $sw.Restart(); $fs = New-Object IO.FileStream $arq, 'Create', 'Write', 'None', 1MB, 'WriteThrough'; for ($i = 0; $i -lt 16; $i++) { $fs.Write($dado, 0, $dado.Length) }; $fs.Close(); $esc = [Math]::Max($esc, 128 / $sw.Elapsed.TotalSeconds) }
+    Initialize-OrbisLeitura; $lei = [Math]::Max([OrbisLeitura]::MBs($arq), [OrbisLeitura]::MBs($arq))
     Remove-Item $arq -Force -ErrorAction SilentlyContinue
     $nota = [int]($cpu * 0.6 + [Math]::Min($esc, 3000) * 0.05 + [Math]::Min($lei, 6000) * 0.02)
     $ant = $null; if (Test-Path $ArqPlacar) { $ant = @(Import-Csv $ArqPlacar)[-1] }
@@ -82,7 +104,8 @@ function Invoke-Placar {
     $r += It ('Processador: {0} pontos  ·  Disco: grava {1:N0} MB/s, lê {2:N0} MB/s' -f $cpu, $esc, $lei)
     if ($ant) {
         $dif = ($nota - [int]$ant.Nota) / [Math]::Max(1, [int]$ant.Nota) * 100
-        $r += It ('Comparado com {0}: {1}{2:N0}%' -f $ant.Data, $(if ($dif -ge 0) { '+' } else { '' }), $dif) $(if ($dif -ge -5) { 'ok' } else { 'aviso' })
+        if ([Math]::Abs($dif) -le 10) { $r += It ('Igual a {0}: diferença de até 10% é variação normal da medição' -f $ant.Data) 'info' }
+        else { $r += It ('Comparado com {0}: {1}{2:N0}%' -f $ant.Data, $(if ($dif -ge 0) { '+' } else { '' }), $dif) $(if ($dif -ge 0) { 'ok' } else { 'aviso' }) }
         if ($dif -lt -10) { $r += It 'Caiu bastante: rode o Raio-X para ver o motivo (calor, bateria, programa pesado)' 'info' }
     } else { $r += It 'Primeira medição guardada. Rode de novo depois de otimizar para ver a diferença' 'info' }
     $r += It 'Dica: faça o teste sempre na tomada e com os mesmos programas abertos' 'info'

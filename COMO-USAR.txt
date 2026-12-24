@@ -10,15 +10,20 @@ preta, nenhuma pergunta de S / Enter.
 O kit fica na pasta onde você colocou o Orbis
 (não precisa mexer nessa pasta; tudo se usa pelo hub).
 
-ABERTURA: aparece o logo -> "Entrar" -> você escolhe JOGOS ou TRABALHO.
+ENTRADA: escolha TRABALHO, JOGOS ou OS DOIS (para quem trabalha e joga).
 Na 1a vez é preciso marcar "Li e aceito os Termos de Uso" (TERMOS-DE-USO.txt).
-Lá dentro, a barra "Jogos | Trabalho" troca de área a qualquer momento.
+Lá dentro, a barra "Jogos | Trabalho | Os dois" troca de área a qualquer momento.
 A alavanca sol/lua (canto de cima) troca claro/escuro NA HORA, sem fechar.
-Em Configurações dá para abrir direto em Jogos ou Trabalho, pular o logo,
+Em Configurações dá para abrir direto na sua área,
 desligar animações, modo economia, tema igual ao Windows e mais.
 Na PRIMEIRA vez em um computador, o kit faz o reconhecimento dele
 (processador, memória, placa de vídeo, disco, tela; só leitura) e usa
 isso para recomendar as configurações. "Meu computador" refaz.
+
+IMPACTO ALTO: funções que rendem mais, mas têm um preço. Cada uma
+mostra o risco (baixo, médio ou alto), o benefício, o malefício e o pior caso.
+O Orbis sempre pergunta antes. Quase todas têm volta;
+"Apagar versões antigas das atualizações" NÃO tem.
 
 ÁREA TRABALHO (docs, navegador, IA, dia a dia):
   Cartões ... Windows Update, drivers, disco livre e lixo para limpar.

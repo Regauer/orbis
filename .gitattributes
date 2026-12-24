@@ -1,4 +1,3 @@
-﻿# mantém CRLF nos scripts (a verificação de integridade compara o SHA-256 dos arquivos como estão no Windows)
 *.ps1 text eol=crlf
 *.cs text eol=crlf
 *.bat text eol=crlf

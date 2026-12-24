@@ -32,6 +32,7 @@ public static class OrbisDisco {
         if (baixo == 0xFFFFFFFF && Marshal.GetLastWin32Error() != 0) { try { return f.Length; } catch { return 0; } }
         return ((long)alto << 32) + baixo;
     }
+    public static long Ocupado(string f) { return Ocupa(new FileInfo(f)); }
     static bool Velho(FileSystemInfo i, int dias) { return dias <= 0 || i.LastWriteTime < DateTime.Now.AddDays(-dias); }
     public static long Medir(string raiz, int dias) {
         var a = new List<FileInfo>(); var d = new List<DirectoryInfo>(); Varrer(raiz, a, d);

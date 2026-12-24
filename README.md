@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="app/logo/logo-escuro.png" width="140" alt="Logo do Orbis">
 </p>
 
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/prints/02-escolha.png" width="49%">
+  <img src="docs/prints/01-entrada.png" width="49%">
   <img src="docs/prints/04-jogos-avancado.png" width="49%">
 </p>
 
@@ -32,11 +32,11 @@ O Orbis segue o caminho oposto:
 - **Reversível:** guarda backup antes de mudar algo, e o botão **Restaurar tudo** volta tudo como era.
 - **Seguro:** nada de overclock, voltagem, BIOS ou prioridade "Tempo real".
 - **Adaptável:** na primeira abertura analisa o computador (notebook ou desktop, memória, disco, placa de vídeo, tela) e ajusta as recomendações. Num PC sem placa dedicada, ou com placa com defeito, as opções de GPU simplesmente não mexem em nada.
-- **Privado:** sem login, sem conta e sem telemetria. Nada sai do computador.
+- **Privado:** sem login, sem conta e sem telemetria. A internet só é usada quando você pede (atualizações, ping e teste de internet).
 
 ## Funcionalidades
 
-### 🎮 Área Jogos
+### Área Jogos
 | | |
 |---|---|
 | **Preparar para jogar** | Perfil de energia, fecha programas pesados, ajustes do Windows e vigia de temperatura, tudo com alavancas |
@@ -47,30 +47,60 @@ O Orbis segue o caminho oposto:
 | **Placar do PC** | Mini-benchmark de CPU e disco que guarda o histórico para comparar antes e depois |
 | **Modo Avançado** | Painel técnico ao vivo: clock, uso, temperatura, RAM, canais de memória, driver de vídeo, uptime, ventoinhas |
 
-### 💼 Área Trabalho
+### Área Trabalho
 | | |
 |---|---|
 | **Deixar o PC em dia** | Limpa temporários, Lixeira, cache dos navegadores (nunca senhas, histórico ou abas) e sobras do Windows Update. Mede **antes e depois** e mostra só o que realmente saiu |
 | **Drivers** | Procura no Windows Update os drivers mais novos para o PC, mostra a lista com alavancas e instala só os escolhidos, criando um ponto de restauração antes. Bloqueia drivers de hardware com defeito |
 | **Raio-X** | Diz **por que** o PC está lento agora (processo pesado, memória cheia, disco no limite, calor, bateria, reinício pendente) e dá uma nota de saúde de 0 a 100 |
 | **Arquivos duplicados** | Tamanho → hash parcial → SHA-256; mantém o mais antigo e manda as cópias para a Lixeira. Nunca força download de arquivos do OneDrive |
+| **Ao ligar** | Quanto o PC demora para ligar e o que atrasa, segundo o próprio Windows |
+| **Internet** | Mede o servidor que acha os sites (DNS) e só troca se outro for bem mais rápido |
 | **Mais** | Arquivos grandes, saúde da bateria e do SSD, navegadores, inicialização, reparo do Windows (DISM/SFC), placa de vídeo app por app |
 
-### ⚙️ Geral
+### Área Os dois
+Para quem trabalha e joga no mesmo PC: **Vou jogar** prepara o computador, e **Vou trabalhar** devolve a energia e as ventoinhas ao normal e fecha a Steam, a Epic e o Riot Client.
+
+### Impacto alto
+Funções que rendem mais e têm um preço. Cada uma mostra o nível de risco (baixo, médio ou alto), o benefício, o malefício e o pior caso, sempre pergunta antes e só aparece quando serve para o PC.
+
+| | Risco | Benefício | Malefício |
+|---|---|---|---|
+| **Destravar a velocidade** | baixo | Religa o turbo quando o plano do Windows limita o processador (+61% em 1 núcleo no PC de desenvolvimento) | Esquenta mais |
+| **Desligar a Integridade da Memória** | **alto** | Cerca de 3 a 5% de FPS em [testes](https://www.tomshardware.com/news/windows-11-gaming-benchmarks-performance-vbs-hvci-security) [publicados](https://hothardware.com/news/default-windows-setting-choke-game-performance-on-flagship-gpus) | Menos proteção contra vírus; anti-cheats podem exigir ligada |
+| **Desligar a hibernação** | baixo a médio | [Libera o arquivo de hibernação](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/disable-and-re-enable-hibernation) | Sem Hibernar e sem Inicialização Rápida |
+| **Compactar o Windows** | médio | [Alguns GB](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/compact-os) em discos pequenos | Demora; pode pesar em processador fraco |
+| **Desligar o índice da busca** | baixo | Alivia HD e PCs com pouca memória | Busca mais lenta |
+| **Apagar versões antigas das atualizações** | **alto** | [Espaço em disco](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder) | **Não tem volta** |
+| **Remover apps de fábrica** | médio | Você escolhe quais | Perde o que estava salvo neles |
+
+### Geral
 - Tema claro/escuro **ao vivo** (sem reabrir a janela), ou igual ao Windows.
 - Modo Básico (simples) e Avançado (técnico).
-- Configurações: abrir direto numa área, pular a abertura, desligar animações, modo economia.
+- Configurações: abrir direto numa área, desligar animações, modo economia.
 - **Verificação de integridade:** o app confere o SHA-256 dos próprios scripts e avisa se o código foi alterado.
 
 ## Capturas de tela
 
-| Abertura | Trabalho | Meus jogos |
-|---|---|---|
-| <img src="docs/prints/01-entrada.png"> | <img src="docs/prints/06-trabalho.png"> | <img src="docs/prints/07-meus-jogos.png"> |
+| Entrada | Os dois |
+|---|---|
+| <img src="docs/prints/01-entrada.png"> | <img src="docs/prints/02-escolha.png"> |
 
-| Tema claro | Drivers | Configurações |
-|---|---|---|
-| <img src="docs/prints/05-jogos-claro.png"> | <img src="docs/prints/10-drivers.png"> | <img src="docs/prints/09-configuracoes.png"> |
+| Impacto alto | Aviso antes de aplicar |
+|---|---|
+| <img src="docs/prints/11-impacto-alto.png"> | <img src="docs/prints/12-aviso-de-risco.png"> |
+
+| Trabalho | Jogos (avançado) |
+|---|---|
+| <img src="docs/prints/06-trabalho.png"> | <img src="docs/prints/04-jogos-avancado.png"> |
+
+| Meus jogos | Drivers |
+|---|---|
+| <img src="docs/prints/07-meus-jogos.png"> | <img src="docs/prints/10-drivers.png"> |
+
+| Configurações | Tema claro |
+|---|---|
+| <img src="docs/prints/09-configuracoes.png"> | <img src="docs/prints/05-jogos-claro.png"> |
 
 ## Como baixar e usar (passo a passo)
 
@@ -82,7 +112,7 @@ Não precisa saber nada de computador. São 5 passos:
    - Se aparecer a tela azul *"O Windows protegeu o computador"*, clique em **Mais informações** → **Executar assim mesmo**. Ela aparece porque o programa é novo, não por ser perigoso.
    - Na primeira vez ele monta o `Orbis.exe` sozinho, com uma ferramenta que já vem no Windows (nada é baixado da internet). Das próximas vezes, pode abrir direto o **`Orbis.exe`**.
 4. Quando o Windows perguntar se o app pode fazer alterações, clique em **Sim**.
-5. Leia os [Termos de Uso](TERMOS-DE-USO.txt), marque a caixinha, clique em **Entrar** e escolha **Jogos** ou **Trabalho**.
+5. Leia os [Termos de Uso](TERMOS-DE-USO.txt), aceite e escolha **Trabalho**, **Jogos** ou **Os dois**.
 
 Antes de qualquer coisa importante (limpar, instalar, restaurar), o Orbis mostra uma janelinha explicando o que vai fazer. Se quiser desfazer tudo, use **Restaurar tudo**.
 
@@ -115,6 +145,7 @@ Orbis/
 │   ├── trabalho.ps1       # limpeza, atualizações, drivers, duplicados
 │   ├── jogos.ps1          # reconhecimento de jogos e dicas por motor
 │   ├── recursos.ps1       # Raio-X, Placar, Teste de calor, integridade
+│   ├── impacto.ps1        # funções de impacto alto, internet, tempo de ligar, modo trabalho
 │   ├── gpu.ps1            # preferência de GPU por aplicativo
 │   └── restaurar.ps1      # desfaz tudo a partir dos backups
 ├── testes/

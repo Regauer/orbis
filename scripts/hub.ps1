@@ -199,6 +199,12 @@ try {
     </Style>
 
     <!-- Botao-cartao: sombra cresce no mouse, sobe 2px e "afunda" no clique -->
+    <Style x:Key="Planeta" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.32"/>
+      <Setter Property="RenderTransform"><Setter.Value><ScaleTransform/></Setter.Value></Setter>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Grid Background="Transparent"><ContentPresenter/></Grid></ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="BtnCard" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="#1D1D1F"/>
@@ -348,7 +354,7 @@ try {
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
   <Grid Margin="28,18,28,20">
 
-    <!-- ======================= ENTRADA (logo + escolha) ======================= -->
+    <!-- ======================= ENTRADA ======================= -->
     <Grid x:Name="pgEntrada" MinHeight="600">
       <!-- tema: so o icone, no canto -->
       <Button x:Name="btTemaE" Style="{StaticResource Seg}" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="5" ToolTip="Claro / escuro">
@@ -365,74 +371,59 @@ try {
           </Border>
         </Button>
 
-      <!-- etapa 1: logo -->
-      <Grid x:Name="enLogo">
-        <Ellipse Width="460" Height="460" Fill="{StaticResource Brilho}" VerticalAlignment="Top" Margin="0,-30,0,0" IsHitTestVisible="False"/>
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,10">
-          <Image x:Name="imgLogo" Width="220" Height="220" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
-            <Image.RenderTransform><ScaleTransform/></Image.RenderTransform></Image>
-          <TextBlock Text="Orbis" FontSize="44" FontWeight="Bold" Foreground="#1D1D1F" HorizontalAlignment="Center" Margin="0,18,0,0"/>
-          <TextBlock Text="Desempenho para jogar. Leveza para trabalhar." FontSize="15" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-          <Button x:Name="btEntrar" Style="{StaticResource Seg}" HorizontalAlignment="Center" Margin="0,34,0,0" Padding="0" IsDefault="True">
-            <Border x:Name="bdEntrar" CornerRadius="26" Padding="52,13,52,14" Background="{StaticResource Destaque}">
-              <Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="4" Direction="270" Opacity="0.45" Color="#2878FF"/></Border.Effect>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="txEntrar" Text="Entrar" FontSize="16" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="0,0,0,1"/>
-                <TextBlock x:Name="icEntrar" Text="&#xE72A;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="12,0,0,0"/>
-              </StackPanel>
-            </Border>
-          </Button>
-          <StackPanel x:Name="pnlTermos" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0" Visibility="Collapsed">
-            <CheckBox x:Name="cbTermos" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBlock Text="Li e aceito os " FontSize="13" Foreground="{StaticResource Cinza}" VerticalAlignment="Center"/>
-            <Button x:Name="btLerTermos" Style="{StaticResource Seg}" Padding="0" VerticalAlignment="Center"><TextBlock Text="Termos de Uso" FontSize="13" Foreground="#0071E3" TextDecorations="Underline"/></Button>
-          </StackPanel>          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,30,0,0">
-            <TextBlock Text="&#xE72E;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="{StaticResource Cinza}" VerticalAlignment="Center" Margin="0,1,6,0"/>
-            <TextBlock Text="Seguro e reversível" FontSize="12" Foreground="{StaticResource Cinza}"/>
-            <TextBlock Text="  ·  " FontSize="12" Foreground="{StaticResource Cinza}"/>
-            <TextBlock x:Name="stVersaoPc" FontSize="12" Foreground="{StaticResource Cinza}" Text=" "/>
-          </StackPanel>
-        </StackPanel>
-      </Grid>
-
-      <!-- etapa 2: escolha -->
-      <StackPanel x:Name="enEscolha" VerticalAlignment="Center" Visibility="Collapsed">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Image x:Name="imgLogoP" Width="54" Height="54" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
-          <TextBlock Text="Orbis" FontSize="24" FontWeight="Bold" Foreground="#1D1D1F" VerticalAlignment="Center" Margin="10,0,0,0"/>
-        </StackPanel>
-        <TextBlock Text="Como você vai usar o PC agora?" FontSize="30" FontWeight="SemiBold" Foreground="#1D1D1F" HorizontalAlignment="Center" Margin="0,30,0,0"/>
-        <TextBlock Text="O Orbis ajusta o computador para o que você vai fazer. Nada muda sem você clicar,&#x0a;tudo tem backup, e dá para trocar a qualquer momento pela barra Jogos | Trabalho." FontSize="14" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" TextAlignment="Center" LineHeight="21" Margin="0,8,0,28"/>
-        <UniformGrid Columns="2">
-          <Button x:Name="esJogos" Style="{StaticResource BtnCard}" Margin="0,0,9,0" Padding="24,26" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
+      
+      <StackPanel x:Name="enEscolha" VerticalAlignment="Center">
+        <TextBlock Text="O que você vai fazer agora?" FontSize="30" FontWeight="SemiBold" Foreground="#1D1D1F" HorizontalAlignment="Center" Margin="0,4,0,22"/>
+        <Canvas x:Name="enPalco" Width="660" Height="336">
+          <Ellipse Width="430" Height="300" Canvas.Left="115" Canvas.Top="-62" Fill="{StaticResource Brilho}" IsHitTestVisible="False"/>
+          <Ellipse Width="530" Height="184" Canvas.Left="65" Canvas.Top="13" Stroke="#2878FF" StrokeThickness="1.5" Opacity="0.4" IsHitTestVisible="False"/>
+          <Image x:Name="imgLogoP" Width="132" Height="132" Canvas.Left="264" Canvas.Top="0" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform/></Image.RenderTransform></Image>
+          <Ellipse x:Name="enAnel" Width="112" Height="112" Canvas.Left="-56" Canvas.Top="-56" Stroke="#2878FF" StrokeThickness="2.5" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform></Ellipse>
+          <Button x:Name="esTrabalho" Style="{StaticResource Planeta}" Canvas.Left="30" Canvas.Top="113" Width="170">
             <StackPanel>
-              <Grid>
-                <Border Width="66" Height="66" CornerRadius="21" Background="{StaticResource Destaque}" HorizontalAlignment="Left">
-                  <Border.Effect><DropShadowEffect BlurRadius="20" ShadowDepth="3" Direction="270" Opacity="0.4" Color="#2878FF"/></Border.Effect>
-                  <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icones}" FontSize="31" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <TextBlock Text="&#xE76C;" FontFamily="{StaticResource Icones}" FontSize="14" Foreground="{StaticResource Cinza}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+              <Grid Width="92" Height="92">
+                <Ellipse><Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#27CFE4" Offset="0"/><GradientStop Color="#0C7FA8" Offset="1"/></LinearGradientBrush></Ellipse.Fill></Ellipse>
+                <Ellipse><Ellipse.Fill><RadialGradientBrush GradientOrigin="0.3,0.25" Center="0.42,0.4" RadiusX="0.66" RadiusY="0.66"><GradientStop Color="#66FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.42"/><GradientStop Color="#8C000A26" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+                <TextBlock Text="&#xE821;" FontFamily="{StaticResource Icones}" FontSize="33" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>
-              <TextBlock Text="Jogos" FontSize="25" FontWeight="Bold" Margin="0,20,0,0"/>
-              <TextBlock Text="Mais FPS, menos travadas" FontSize="13.5" Foreground="{StaticResource Cinza}" Margin="0,3,0,16"/>
-              <TextBlock Style="{StaticResource Sub}" FontSize="13" LineHeight="23" TextWrapping="Wrap" TextTrimming="None" Text="•  Prepara o PC em 1 clique antes de jogar&#x0a;•  Reconhece seus jogos e a configuração ideal&#x0a;•  Energia, ventoinhas, placa de vídeo e FPS&#x0a;•  Para quem joga e quer o máximo do PC"/>
+              <TextBlock Text="Trabalho" FontSize="20" FontWeight="SemiBold" Foreground="#1D1D1F" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+              <TextBlock Text="documentos, internet, estudo" FontSize="12.5" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
             </StackPanel>
           </Button>
-          <Button x:Name="esTrabalho" Style="{StaticResource BtnCard}" Margin="9,0,0,0" Padding="24,26" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
+          <Button x:Name="esAmbos" Style="{StaticResource Planeta}" Canvas.Left="245" Canvas.Top="151" Width="170">
             <StackPanel>
-              <Grid>
-                <Border Width="66" Height="66" CornerRadius="21" Background="{StaticResource DestaqueTrab}" HorizontalAlignment="Left">
-                  <Border.Effect><DropShadowEffect BlurRadius="20" ShadowDepth="3" Direction="270" Opacity="0.4" Color="#16B9D4"/></Border.Effect>
-                  <TextBlock Text="&#xE821;" FontFamily="{StaticResource Icones}" FontSize="31" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <TextBlock Text="&#xE76C;" FontFamily="{StaticResource Icones}" FontSize="14" Foreground="{StaticResource Cinza}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+              <Grid Width="92" Height="92">
+                <Ellipse><Ellipse.Fill><LinearGradientBrush StartPoint="0.1,0" EndPoint="0.9,1"><GradientStop Color="#1FB9D2" Offset="0"/><GradientStop Color="#1FB9D2" Offset="0.495"/><GradientStop Color="#2878FF" Offset="0.505"/><GradientStop Color="#2878FF" Offset="1"/></LinearGradientBrush></Ellipse.Fill></Ellipse>
+                <Ellipse><Ellipse.Fill><RadialGradientBrush GradientOrigin="0.3,0.25" Center="0.42,0.4" RadiusX="0.66" RadiusY="0.66"><GradientStop Color="#66FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.42"/><GradientStop Color="#8C000A26" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+                <TextBlock Text="&#xE8AB;" FontFamily="{StaticResource Icones}" FontSize="33" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>
-              <TextBlock Text="Trabalho" FontSize="25" FontWeight="Bold" Margin="0,20,0,0"/>
-              <TextBlock Text="Docs, navegador, IA e dia a dia" FontSize="13.5" Foreground="{StaticResource Cinza}" Margin="0,3,0,16"/>
-              <TextBlock Style="{StaticResource Sub}" FontSize="13" LineHeight="23" TextWrapping="Wrap" TextTrimming="None" Text="•  Limpa o que deixa o PC lento e cheio&#x0a;•  Mantém Windows e drivers em dia&#x0a;•  Acha arquivos repetidos e alivia o navegador&#x0a;•  Para estudo, escritório, IA e uso diário"/>
+              <TextBlock Text="Os dois" FontSize="20" FontWeight="SemiBold" Foreground="#1D1D1F" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+              <TextBlock Text="trabalha e joga no mesmo PC" FontSize="12.5" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
             </StackPanel>
           </Button>
-        </UniformGrid>
+          <Button x:Name="esJogos" Style="{StaticResource Planeta}" Canvas.Left="460" Canvas.Top="113" Width="170">
+            <StackPanel>
+              <Grid Width="92" Height="92">
+                <Ellipse><Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4C95FF" Offset="0"/><GradientStop Color="#1450D8" Offset="1"/></LinearGradientBrush></Ellipse.Fill></Ellipse>
+                <Ellipse><Ellipse.Fill><RadialGradientBrush GradientOrigin="0.3,0.25" Center="0.42,0.4" RadiusX="0.66" RadiusY="0.66"><GradientStop Color="#66FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.42"/><GradientStop Color="#8C000A26" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+                <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icones}" FontSize="33" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+              <TextBlock Text="Jogos" FontSize="20" FontWeight="SemiBold" Foreground="#1D1D1F" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+              <TextBlock Text="mais FPS, menos travadas" FontSize="12.5" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+            </StackPanel>
+          </Button>
+        </Canvas>
+        <TextBlock x:Name="stEnDesc" FontSize="14" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Width="520" Height="42" LineHeight="21" Margin="0,18,0,0"/>
+        <StackPanel x:Name="pnlTermos" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0" Visibility="Collapsed">
+          <CheckBox x:Name="cbTermos" Style="{StaticResource Alavanca}" VerticalAlignment="Center" Margin="0,0,10,0"><CheckBox.LayoutTransform><ScaleTransform ScaleX="0.7" ScaleY="0.7"/></CheckBox.LayoutTransform></CheckBox>
+          <TextBlock x:Name="stTermos" Text="Li e aceito os " FontSize="13" Foreground="{StaticResource Cinza}" VerticalAlignment="Center"/>
+          <Button x:Name="btLerTermos" Style="{StaticResource Seg}" Padding="0" VerticalAlignment="Center"><TextBlock Text="Termos de Uso" FontSize="13" Foreground="#0071E3" TextDecorations="Underline"/></Button>
+        </StackPanel>
+        <StackPanel x:Name="pnlLembrar" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+          <CheckBox x:Name="cbLembrar" Style="{StaticResource Alavanca}" VerticalAlignment="Center" Margin="0,0,10,0"><CheckBox.LayoutTransform><ScaleTransform ScaleX="0.7" ScaleY="0.7"/></CheckBox.LayoutTransform></CheckBox>
+          <TextBlock Text="Abrir sempre direto na minha escolha" FontSize="13" Foreground="{StaticResource Cinza}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock x:Name="stVersaoPc" FontSize="12" Foreground="{StaticResource Cinza}" HorizontalAlignment="Center" Margin="0,22,0,2" Text=" "/>
       </StackPanel>
     </Grid>
     <!-- ======================= INICIO ======================= -->
@@ -442,7 +433,7 @@ try {
           <Image x:Name="imgIcone" Width="48" Height="48" Margin="0,0,13,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="Orbis" FontSize="28" FontWeight="Bold" Foreground="#1D1D1F"/>
-            <TextBlock x:Name="stSaudacao" Text="Acer Nitro 5" FontSize="13" Foreground="{StaticResource Cinza}"/>
+            <TextBlock x:Name="stSaudacao" Text=" " FontSize="13" Foreground="{StaticResource Cinza}"/>
           </StackPanel>
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -474,13 +465,16 @@ try {
       <Border Background="#E6E8F0" CornerRadius="15" Padding="3" Margin="0,18,0,0">
         <Grid x:Name="trkArea">
           <Border x:Name="thArea" Style="{StaticResource Pilula}" CornerRadius="12"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
-          <UniformGrid Columns="2">
+          <UniformGrid Columns="3">
             <Button x:Name="arJogos" Style="{StaticResource Seg}" Padding="10,9"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
               <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#6B4CF6" VerticalAlignment="Center" Margin="0,1,9,0"/>
-              <StackPanel><TextBlock Text="Jogos" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="FPS e desempenho máximo" Style="{StaticResource Sub}"/></StackPanel></StackPanel></Button>
+              <StackPanel><TextBlock Text="Jogos" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="FPS e desempenho" Style="{StaticResource Sub}"/></StackPanel></StackPanel></Button>
             <Button x:Name="arTrabalho" Style="{StaticResource Seg}" Padding="10,9"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
               <TextBlock Text="&#xE821;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#12A08E" VerticalAlignment="Center" Margin="0,1,9,0"/>
-              <StackPanel><TextBlock Text="Trabalho" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="docs, navegador, IA e dia a dia" Style="{StaticResource Sub}"/></StackPanel></StackPanel></Button>
+              <StackPanel><TextBlock Text="Trabalho" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="docs e dia a dia" Style="{StaticResource Sub}"/></StackPanel></StackPanel></Button>
+            <Button x:Name="arAmbos" Style="{StaticResource Seg}" Padding="10,9"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <TextBlock Text="&#xE8AB;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#2878FF" VerticalAlignment="Center" Margin="0,1,9,0"/>
+              <StackPanel><TextBlock Text="Os dois" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="trabalhar e jogar" Style="{StaticResource Sub}"/></StackPanel></StackPanel></Button>
           </UniformGrid>
         </Grid>
       </Border>
@@ -561,6 +555,17 @@ try {
           <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="Raio-X: por que está lento?" FontWeight="SemiBold" FontSize="15"/>
             <TextBlock Style="{StaticResource Sub}" Text="descobre o motivo agora e diz o que fazer, com nota de saúde do PC"/>
+          </StackPanel>
+          <TextBlock Grid.Column="2" Text="&#xE76C;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="{StaticResource Cinza}" VerticalAlignment="Center"/>
+        </Grid>
+      </Button>
+      <Button x:Name="btImpacto" Style="{StaticResource BtnCard}" Margin="0,12,0,0" HorizontalContentAlignment="Stretch">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          [[ic E7BA red 34]]
+          <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Impacto alto" FontWeight="SemiBold" FontSize="15"/>
+            <TextBlock Style="{StaticResource Sub}" Text="ganha mais, mas tem um preço: cada uma explica o risco antes"/>
           </StackPanel>
           <TextBlock Grid.Column="2" Text="&#xE76C;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="{StaticResource Cinza}" VerticalAlignment="Center"/>
         </Grid>
@@ -747,10 +752,50 @@ try {
         <Button x:Name="btTrGpu" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E7F4 purple 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Placa de vídeo"/><TextBlock Style="{StaticResource Sub}" Text="app por app"/></StackPanel></StackPanel></Button>
         <Button x:Name="btTrPc" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E7F8 gray 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Meu PC"/><TextBlock Style="{StaticResource Sub}" Text="o que ele tem"/></StackPanel></StackPanel></Button>
         <Button x:Name="btTrRest" Style="{StaticResource BtnCard}" Margin="0,0,0,10"><StackPanel Orientation="Horizontal">[[ic E777 red 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Restaurar"/><TextBlock Style="{StaticResource Sub}" Text="tudo como era"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btTrModo" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E821 teal 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Vou trabalhar"/><TextBlock Style="{StaticResource Sub}" Text="PC silencioso"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btTrLigar" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E916 orange 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Ao ligar"/><TextBlock Style="{StaticResource Sub}" Text="tempo e atrasos"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btTrDns" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E774 blue 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Internet"/><TextBlock Style="{StaticResource Sub}" Text="abrir sites"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btTrImpacto" Style="{StaticResource BtnCard}" Margin="0,0,0,10"><StackPanel Orientation="Horizontal">[[ic E7BA red 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Impacto alto"/><TextBlock Style="{StaticResource Sub}" Text="com aviso"/></StackPanel></StackPanel></Button>
         <Button x:Name="btTrGrandes" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E8B7 orange 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Arq. grandes"/><TextBlock Style="{StaticResource Sub}" Text="o que ocupa"/></StackPanel></StackPanel></Button>
         <Button x:Name="btTrReparar" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E90F teal 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Reparar"/><TextBlock Style="{StaticResource Sub}" Text="conserta erros"/></StackPanel></StackPanel></Button>
         <Button x:Name="btTrPlacar" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E9F9 indigo 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Placar"/><TextBlock Style="{StaticResource Sub}" Text="antes e depois"/></StackPanel></StackPanel></Button>
         <Button x:Name="btTrConfig" Style="{StaticResource BtnCard}"><StackPanel Orientation="Horizontal">[[ic E713 gray 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Configurações"/><TextBlock Style="{StaticResource Sub}" Text="do Orbis"/></StackPanel></StackPanel></Button>
+      </UniformGrid>
+      </StackPanel>
+
+      <StackPanel x:Name="pnlAmbos" Visibility="Collapsed">
+      <UniformGrid Columns="4" Margin="0,16,0,0">
+        <ContentControl Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><StackPanel Orientation="Horizontal">[[ic E945 orange 26]]<TextBlock Style="{StaticResource Rotulo}" Text="Energia"/></StackPanel><TextBlock Style="{StaticResource Valor}" Text="{Binding Text, ElementName=stPerfil}"/></StackPanel></ContentControl>
+        <ContentControl Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><StackPanel Orientation="Horizontal">[[ic E964 purple 26]]<TextBlock Style="{StaticResource Rotulo}" Text="RAM livre"/></StackPanel><TextBlock Style="{StaticResource Valor}" Text="{Binding Text, ElementName=stRam}"/></StackPanel></ContentControl>
+        <ContentControl Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><StackPanel Orientation="Horizontal">[[ic EDA2 teal 26]]<TextBlock Style="{StaticResource Rotulo}" Text="Disco livre"/></StackPanel><TextBlock Style="{StaticResource Valor}" Text="{Binding Text, ElementName=stTrDisco}"/></StackPanel></ContentControl>
+        <ContentControl Style="{StaticResource Card}" Margin="0"><StackPanel><StackPanel Orientation="Horizontal">[[ic E9CA red 26]]<TextBlock Style="{StaticResource Rotulo}" Text="CPU"/></StackPanel><TextBlock Style="{StaticResource Valor}" Text="{Binding Text, ElementName=stTemp}"/></StackPanel></ContentControl>
+      </UniformGrid>
+      <UniformGrid Columns="2" Margin="0,18,0,0">
+        <Button x:Name="btAmTrab" Style="{StaticResource BtnCard}" Background="{StaticResource DestaqueTrab}" BorderBrush="White" Foreground="White" Padding="20,20" Margin="0,0,6,0" HorizontalContentAlignment="Stretch">
+          <StackPanel>
+            <TextBlock Text="&#xE821;" FontFamily="{StaticResource Icones}" FontSize="32" Foreground="White" HorizontalAlignment="Left"/>
+            <TextBlock Text="Vou trabalhar" FontSize="22" FontWeight="SemiBold" Foreground="White" Margin="0,14,0,0"/>
+            <TextBlock Text="Energia normal, PC silencioso e programas de jogos fechados" FontSize="13" Foreground="#E1E6FF" TextWrapping="Wrap" Margin="0,3,0,0" Height="36"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="btAmJogar" Style="{StaticResource BtnCard}" Background="{StaticResource Destaque}" BorderBrush="White" Foreground="White" Padding="20,20" Margin="6,0,0,0" HorizontalContentAlignment="Stretch">
+          <StackPanel>
+            <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icones}" FontSize="32" Foreground="White" HorizontalAlignment="Left"/>
+            <TextBlock Text="Vou jogar" FontSize="22" FontWeight="SemiBold" Foreground="White" Margin="0,14,0,0"/>
+            <TextBlock Text="Escolha as alavancas, clique em Pronto e abra o jogo" FontSize="13" Foreground="#E1E6FF" TextWrapping="Wrap" Margin="0,3,0,0" Height="36"/>
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+      <TextBlock Style="{StaticResource Secao}" Text="Cuidar do PC"/>
+      <UniformGrid Columns="4">
+        <Button x:Name="btAmFaxina" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E9F5 teal 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Limpar"/><TextBlock Style="{StaticResource Sub}" Text="cache e sobras"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmRaio" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E9D9 blue 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Raio-X"/><TextBlock Style="{StaticResource Sub}" Text="o que pesa"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmLigar" Style="{StaticResource BtnCard}" Margin="0,0,10,10"><StackPanel Orientation="Horizontal">[[ic E916 orange 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Ao ligar"/><TextBlock Style="{StaticResource Sub}" Text="tempo e atrasos"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmImpacto" Style="{StaticResource BtnCard}" Margin="0,0,0,10"><StackPanel Orientation="Horizontal">[[ic E7BA red 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Impacto alto"/><TextBlock Style="{StaticResource Sub}" Text="com aviso"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmMeus" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E7FC indigo 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Meus jogos"/><TextBlock Style="{StaticResource Sub}" Text="melhor ajuste"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmUpd" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E895 blue 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Atualizações"/><TextBlock Style="{StaticResource Sub}" Text="Windows, drivers"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmIni" Style="{StaticResource BtnCard}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">[[ic E7E8 indigo 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Inicialização"/><TextBlock Style="{StaticResource Sub}" Text="ligar mais rápido"/></StackPanel></StackPanel></Button>
+        <Button x:Name="btAmRest" Style="{StaticResource BtnCard}" Margin="0"><StackPanel Orientation="Horizontal">[[ic E777 red 28]]<StackPanel Margin="11,0,0,0"><TextBlock Text="Restaurar"/><TextBlock Style="{StaticResource Sub}" Text="tudo como era"/></StackPanel></StackPanel></Button>
       </UniformGrid>
       </StackPanel>
 
@@ -839,7 +884,7 @@ try {
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               [[ic E774 blue 30]]
               <StackPanel Grid.Column="1" Margin="11,0,8,0" VerticalAlignment="Center"><TextBlock Style="{StaticResource Item}" Text="Limpar cache de internet"/>
-                <TextBlock Style="{StaticResource Sub}" Text="DNS"/></StackPanel>
+                <TextBlock Style="{StaticResource Sub}" Text="só se um site não abre; não dá FPS"/></StackPanel>
               <CheckBox x:Name="swDns" Grid.Column="2" Style="{StaticResource Alavanca}"/>
             </Grid>
           </StackPanel>
@@ -1075,6 +1120,21 @@ try {
     </StackPanel>
 
     <!-- ======================= FAXINA ======================= -->
+    <StackPanel x:Name="pgImpacto" Visibility="Collapsed">
+      <Button x:Name="btVoltarX" Style="{StaticResource Seg}" HorizontalAlignment="Left" Padding="0,2">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#0071E3" VerticalAlignment="Center" Margin="0,1,6,0"/>
+          <TextBlock Text="Voltar" FontSize="14" Foreground="#0071E3"/></StackPanel></Button>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+        [[ic E7BA red 40]]
+        <TextBlock x:Name="ipTitulo" Style="{StaticResource Titulo}" Text="Impacto alto" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+      <TextBlock x:Name="ipSub" Style="{StaticResource Sub}" FontSize="13" Margin="2,8,0,14" TextWrapping="Wrap" TextTrimming="None"/>
+      <ContentControl Style="{StaticResource Card}" Padding="18,6"><StackPanel x:Name="ipLista"/></ContentControl>
+      <Button x:Name="btIpAcao" Style="{StaticResource BtnCard}" Background="{StaticResource Destaque}" BorderBrush="White" Foreground="White" Margin="0,16,0,0" Padding="16,13" HorizontalContentAlignment="Center" Visibility="Collapsed">
+        <TextBlock x:Name="ipAcaoTxt" FontSize="15" FontWeight="SemiBold" Foreground="White"/></Button>
+    </StackPanel>
+
     <StackPanel x:Name="pgFaxina" Visibility="Collapsed">
       <Button x:Name="btVoltarF" Style="{StaticResource Seg}" HorizontalAlignment="Left" Padding="0,2">
         <StackPanel Orientation="Horizontal">
@@ -1151,10 +1211,11 @@ try {
           <Border Background="#ECEDF2" CornerRadius="10" Padding="3" Margin="0,8,0,4">
             <Grid x:Name="trkCfArea">
               <Border x:Name="thCfArea" Style="{StaticResource Pilula}" CornerRadius="8"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
-              <UniformGrid Columns="3">
-                <Button x:Name="cfPerg" Style="{StaticResource Seg}" Padding="6,7" FontSize="13" Content="Perguntar sempre"/>
+              <UniformGrid Columns="4">
+                <Button x:Name="cfPerg" Style="{StaticResource Seg}" Padding="6,7" FontSize="13" Content="Perguntar"/>
                 <Button x:Name="cfJog" Style="{StaticResource Seg}" Padding="6,7" FontSize="13" Content="Jogos"/>
                 <Button x:Name="cfTrab" Style="{StaticResource Seg}" Padding="6,7" FontSize="13" Content="Trabalho"/>
+                <Button x:Name="cfAmb" Style="{StaticResource Seg}" Padding="6,7" FontSize="13" Content="Os dois"/>
               </UniformGrid>
             </Grid>
           </Border>
@@ -1169,11 +1230,6 @@ try {
               </UniformGrid>
             </Grid>
           </Border>
-          <Border Height="1" Background="{StaticResource Linha}"/>
-          <Grid Margin="0,11">
-            <StackPanel Margin="0,0,70,0"><TextBlock Style="{StaticResource Item}" Text="Mostrar o logo na abertura"/><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" TextTrimming="None" Text="a tela com o logo e o botão Entrar antes da escolha"/></StackPanel>
-            <CheckBox x:Name="swCfLogo" Style="{StaticResource Alavanca}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-          </Grid>
         </StackPanel>
       </ContentControl>
       <TextBlock Style="{StaticResource Secao}" Text="Uso"/>
@@ -1204,7 +1260,7 @@ try {
       <ContentControl Style="{StaticResource Card}" Padding="18,12">
         <StackPanel>
           <TextBlock x:Name="stCfInteg" Style="{StaticResource Item}" TextWrapping="Wrap" TextTrimming="None" Text="Conferindo os arquivos do Orbis…"/>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0" LineHeight="19" Text="O Orbis não tem login, não envia nada para a internet e não lê seus documentos, senhas ou conversas. Ele só lê informações do computador (peças, temperatura, uso) e guarda tudo nesta pasta. Se alguém alterar o código, o aviso acima fica laranja."/>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0" LineHeight="19" Text="O Orbis não tem login e não envia seus dados. Ele só usa a internet quando você pede: atualizações, teste de ping e teste de internet. Também não lê seus documentos, senhas ou conversas. Ele só lê informações do computador (peças, temperatura, uso) e guarda tudo nesta pasta. Se alguém alterar o código, o aviso acima fica laranja."/>
           <TextBlock x:Name="stCfTermos" Style="{StaticResource Sub}" Margin="0,8,0,0" Text=" "/>
         </StackPanel>
       </ContentControl>
@@ -1266,7 +1322,7 @@ try {
                    'stTrUpd', 'stTrUpdSub', 'stTrDrv', 'stTrDrvSub', 'stTrDisco', 'brTrDisco', 'stTrLixo', 'stTrLixoSub', 'btFaxina', 'btTrUpd', 'btTrDup', 'btTrNav', 'btTrIni', 'btTrSaude', 'btTrPc',
                    'tfVoltarTxt', 'btTfAcao', 'tfAcaoTxt', 'pgJogos', 'btVoltarJ', 'stJgSub', 'cdValorant', 'imgVal', 'stValDicas', 'jgLista', 'btJgGuia',
                    'pgFaxina', 'btVoltarF', 'fxLista', 'btFxLimpar', 'fxLimparTxt', 'pgDuplicados', 'btVoltarD', 'stDpSub', 'dpLista', 'btDpMover', 'dpMoverTxt',
-                   'pgEntrada', 'enLogo', 'imgLogo', 'btEntrar', 'bdEntrar', 'txEntrar', 'icEntrar', 'stVersaoPc', 'enEscolha', 'imgLogoP', 'btTemaE', 'knTemaE', 'icTemaE', 'esJogos', 'esTrabalho', 'btJgGpu', 'btTrGpu', 'btTrRest', 'pgConfig', 'btVoltarC', 'trkCfArea', 'thCfArea', 'cfPerg', 'cfJog', 'cfTrab', 'trkCfTema', 'thCfTema', 'cfEsc', 'cfCla', 'cfWin', 'swCfLogo', 'swCfAnim', 'swCfEco', 'swCfDicas', 'swCfAvisos', 'stCfAvisos', 'stCfInteg', 'stCfTermos', 'btCfTermos', 'btCfGuia', 'btCfPasta', 'btCfPc', 'btCfInteg', 'btCfRest', 'stCfVersao', 'pnlTermos', 'cbTermos', 'btLerTermos', 'btRaioX', 'btRaioXT', 'btTrGrandes', 'btTrReparar', 'btTrPlacar', 'btTrConfig', 'btPlacar', 'btAquec', 'btConfig', 'pgDrivers', 'btVoltarDr', 'stDrSub', 'drLista', 'btDrInstalar', 'drInstalarTxt', 'tkCpuNome', 'tkCpuNt', 'tkCpuClk', 'tkCpuUso', 'tkCpuTemp', 'tkRamTot', 'tkRamUso', 'tkRamVel', 'tkRamCanal', 'tkGpu', 'tkGpuDrv', 'tkGpuDed', 'tkTela', 'tkWin', 'tkUptime', 'tkProc', 'tkDisco', 'tkFans') { $ui[$n] = $win.FindName($n) }
+                   'pgEntrada', 'stVersaoPc', 'enEscolha', 'imgLogoP', 'enAnel', 'stEnDesc', 'stTermos', 'pnlLembrar', 'cbLembrar', 'esAmbos', 'arAmbos', 'pnlAmbos', 'btAmTrab', 'btAmJogar', 'btAmFaxina', 'btAmRaio', 'btAmLigar', 'btAmImpacto', 'btAmMeus', 'btAmUpd', 'btAmIni', 'btAmRest', 'btImpacto', 'btTrModo', 'btTrLigar', 'btTrDns', 'btTrImpacto', 'pgImpacto', 'btVoltarX', 'ipTitulo', 'ipSub', 'ipLista', 'btIpAcao', 'ipAcaoTxt', 'cfAmb', 'btTemaE', 'knTemaE', 'icTemaE', 'esJogos', 'esTrabalho', 'btJgGpu', 'btTrGpu', 'btTrRest', 'pgConfig', 'btVoltarC', 'trkCfArea', 'thCfArea', 'cfPerg', 'cfJog', 'cfTrab', 'trkCfTema', 'thCfTema', 'cfEsc', 'cfCla', 'cfWin', 'swCfAnim', 'swCfEco', 'swCfDicas', 'swCfAvisos', 'stCfAvisos', 'stCfInteg', 'stCfTermos', 'btCfTermos', 'btCfGuia', 'btCfPasta', 'btCfPc', 'btCfInteg', 'btCfRest', 'stCfVersao', 'pnlTermos', 'cbTermos', 'btLerTermos', 'btRaioX', 'btRaioXT', 'btTrGrandes', 'btTrReparar', 'btTrPlacar', 'btTrConfig', 'btPlacar', 'btAquec', 'btConfig', 'pgDrivers', 'btVoltarDr', 'stDrSub', 'drLista', 'btDrInstalar', 'drInstalarTxt', 'tkCpuNome', 'tkCpuNt', 'tkCpuClk', 'tkCpuUso', 'tkCpuTemp', 'tkRamTot', 'tkRamUso', 'tkRamVel', 'tkRamCanal', 'tkGpu', 'tkGpuDrv', 'tkGpuDed', 'tkTela', 'tkWin', 'tkUptime', 'tkProc', 'tkDisco', 'tkFans') { $ui[$n] = $win.FindName($n) }
     # alavanca sol/lua: posicao inicial vem depois
 
     if (Test-Path $ArqIcone) {
@@ -1278,11 +1334,11 @@ try {
             $png = Join-Path $PastaKit ($(if ($escuro) { 'app\logo\logo-escuro.png' } else { 'app\logo\logo-claro.png' }))
             if (-not $script:cacheLogo) { $script:cacheLogo = @{} }
         if (-not $script:cacheLogo[$png] -and (Test-Path $png)) { $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.UriSource = [Uri]$png; $bi.EndInit(); $bi.Freeze(); $script:cacheLogo[$png] = $bi }
-        if ($script:cacheLogo[$png]) { $bi = $script:cacheLogo[$png]; $ui.imgLogo.Source = $bi; $ui.imgLogoP.Source = $bi; $ui.imgIcone.Source = $bi } else { $ui.imgLogo.Source = $frames[-1]; $ui.imgLogoP.Source = $frames[-1] }
+        if ($script:cacheLogo[$png]) { $bi = $script:cacheLogo[$png]; $ui.imgLogoP.Source = $bi; $ui.imgIcone.Source = $bi } else { $ui.imgLogoP.Source = $frames[-1] }
         } catch { }
     }
     $hora = (Get-Date).Hour
-    $ui.stSaudacao.Text = $(if ($hora -lt 5) { 'Boa madrugada' } elseif ($hora -lt 12) { 'Bom dia' } elseif ($hora -lt 18) { 'Boa tarde' } else { 'Boa noite' }) + '  ·  Acer Nitro 5'
+    $ui.stSaudacao.Text = $(if ($hora -lt 5) { 'Boa madrugada' } elseif ($hora -lt 12) { 'Bom dia' } elseif ($hora -lt 18) { 'Boa tarde' } else { 'Boa noite' }) + '  ·  '
 
     # barra de titulo da mesma cor do fundo
     $win.Add_SourceInitialized({
@@ -1367,8 +1423,15 @@ try {
         $msgTimer.Stop(); $msgTimer.Start()
     }
     # Janelinha "Antes de começar"
-    function Perguntar-Antes([string]$chave, [string]$titulo, [string]$faz, [string]$naoMexe, [string]$nota, [string]$botao = 'Continuar') {
-        if (-not $script:cfg.Avisos -or (@($script:cfg.Pular) -contains $chave)) { return $true }
+    function Selo-Risco([string]$nivel) {
+        $c = [Windows.Media.ColorConverter]::ConvertFromString($(switch ($nivel) { 'baixo' { '#30B455' } 'alto' { '#FF453A' } default { '#FF9500' } }))
+        $b = New-Object Windows.Controls.Border; $b.CornerRadius = 9; $b.Padding = '9,2,9,3'; $b.VerticalAlignment = 'Center'
+        $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(45, $c.R, $c.G, $c.B))
+        $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Risco ' + $nivel; $t.FontSize = 11.5; $t.FontWeight = 'SemiBold'; $t.Foreground = New-Object Windows.Media.SolidColorBrush $c
+        $b.Child = $t; $b
+    }
+    function Perguntar-Antes([string]$chave, [string]$titulo, [string]$faz, [string]$naoMexe, [string]$nota, [string]$botao = 'Continuar', [switch]$Sempre, $Risco = $null) {
+        if ($Sempre) { } elseif (-not $script:cfg.Avisos -or (@($script:cfg.Pular) -contains $chave)) { return $true }
         $esc = $script:tema -eq 'ESCURO'
         $cor = { param($c) (New-Object Windows.Media.BrushConverter).ConvertFromString($c) }
         $fundo = & $cor $(if ($esc) { '#1C1C1E' } else { '#FFFFFF' }); $txt = & $cor $(if ($esc) { '#F5F5F7' } else { '#1D1D1F' })
@@ -1391,8 +1454,15 @@ try {
             $b = New-Object Windows.Controls.TextBlock; $b.Text = $texto; $b.TextWrapping = 'Wrap'; $b.FontSize = 13.5; $b.LineHeight = 20; $b.Foreground = $txt
             [Windows.Controls.Grid]::SetColumn($b, 1); [void]$g.Children.Add($i); [void]$g.Children.Add($b); [void]$sp.Children.Add($g)
         }
-        & $linha 'E946' '#2878FF' $faz
-        & $linha 'E73E' '#30D158' $naoMexe
+        if ($Risco) {
+            $pn = Selo-Risco $Risco.Nivel; $pn.HorizontalAlignment = 'Left'; $pn.Margin = '0,10,0,2'; [void]$sp.Children.Add($pn)
+            & $linha 'E73E' '#30D158' ('Benefício: ' + $Risco.Ganho + '.')
+            & $linha 'E7BA' '#FF9F0A' ('Malefício: ' + $Risco.Risco + '.')
+            & $linha 'EA39' '#FF453A' ('No pior caso: ' + $Risco.Pior + '.')
+        } else {
+            & $linha 'E946' '#2878FF' $faz
+            & $linha 'E73E' '#30D158' $naoMexe
+        }
         if ($nota) {
             $bx = New-Object Windows.Controls.Border; $bx.Background = $caixa; $bx.CornerRadius = 12; $bx.Padding = '14,10'; $bx.Margin = '0,16,0,0'
             $nt = New-Object Windows.Controls.TextBlock; $nt.Text = $nota; $nt.TextWrapping = 'Wrap'; $nt.FontSize = 12.5; $nt.LineHeight = 18; $nt.Foreground = $cinzaD
@@ -1401,6 +1471,7 @@ try {
         $rod = New-Object Windows.Controls.Grid; $rod.Margin = '0,20,0,0'
         [void]$rod.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition)); foreach ($k in 1, 2) { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = [Windows.GridLength]::Auto; [void]$rod.ColumnDefinitions.Add($cd) }
         $cb = New-Object Windows.Controls.CheckBox; $cb.Content = 'Não perguntar de novo'; $cb.Foreground = $cinzaD; $cb.FontSize = 12.5; $cb.VerticalAlignment = 'Center'; $cb.Cursor = 'Hand'
+        if ($Sempre) { $cb.Visibility = 'Collapsed' }
         $mkBt = {
             param($texto, $prim)
             $bt = New-Object Windows.Controls.Button; $bt.Cursor = 'Hand'; $bt.Margin = '8,0,0,0'
@@ -1439,7 +1510,7 @@ try {
     $script:pagina = 'pgInicio'
     function Ir-Para([string]$nome) {
         Log-Teste ('tela: ' + ($nome -replace '^pg', ''))
-        foreach ($p in 'pgEntrada', 'pgInicio', 'pgPreparar', 'pgTarefa', 'pgInicializacao', 'pgExtras', 'pgJogos', 'pgFaxina', 'pgDuplicados', 'pgDrivers', 'pgConfig') { $ui[$p].Visibility = $(if ($p -eq $nome) { 'Visible' } else { 'Collapsed' }) }
+        foreach ($p in 'pgEntrada', 'pgInicio', 'pgPreparar', 'pgTarefa', 'pgInicializacao', 'pgExtras', 'pgJogos', 'pgFaxina', 'pgDuplicados', 'pgDrivers', 'pgConfig', 'pgImpacto') { $ui[$p].Visibility = $(if ($p -eq $nome) { 'Visible' } else { 'Collapsed' }) }
         $script:pagina = $nome
         if ($script:temaPag[$nome] -ne $script:escuroAgora) { Recolorir $ui[$nome]; $script:temaPag[$nome] = $script:escuroAgora }
         Animar-Entrada $ui[$nome] 45
@@ -1731,7 +1802,7 @@ Atualizar
 
     # Preparar para jogar
     $script:op = @{ Perfil = 'DESEMPENHO'; Ventoinhas = $true; FecharProgramas = $true; FecharLaunchers = $false; AjustesWindows = $true
-                    LimparDns = $true; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
+                    LimparDns = $false; Prioridade = $true; Temperatura = $true; VoltarNormal = $true; Spotify = 'LEVE' }
     if (Test-Path $ArqOpcoes) {
         try { $j = Get-Content $ArqOpcoes -Raw | ConvertFrom-Json; foreach ($k in @($script:op.Keys)) { if ($null -ne $j.$k) { $script:op[$k] = $j.$k } } } catch { }
     }
@@ -1923,12 +1994,12 @@ Atualizar
         $png = Join-Path $PastaKit $(if ($script:escuroAgora) { 'app\logo\logo-escuro.png' } else { 'app\logo\logo-claro.png' })
         if (-not $script:cacheLogo) { $script:cacheLogo = @{} }
         if (-not $script:cacheLogo[$png] -and (Test-Path $png)) { $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.UriSource = [Uri]$png; $bi.EndInit(); $bi.Freeze(); $script:cacheLogo[$png] = $bi }
-        if ($script:cacheLogo[$png]) { $bi = $script:cacheLogo[$png]; $ui.imgLogo.Source = $bi; $ui.imgLogoP.Source = $bi; $ui.imgIcone.Source = $bi }
+        if ($script:cacheLogo[$png]) { $bi = $script:cacheLogo[$png]; $ui.imgLogoP.Source = $bi; $ui.imgIcone.Source = $bi }
         Fundo-Area $script:area
         try { $h = (New-Object System.Windows.Interop.WindowInteropHelper $win).Handle; $e = [int]$script:escuroAgora; [void][OtimizadorNativo]::DwmSetWindowAttribute($h, 20, [ref]$e, 4) } catch { }
         Marcar-Alavanca $true
     }
-    $script:escuroAgora = $escuro; $escuroXaml = $escuro; $script:temaPag = @{}; foreach ($p in 'pgEntrada', 'pgInicio', 'pgPreparar', 'pgTarefa', 'pgInicializacao', 'pgExtras', 'pgJogos', 'pgFaxina', 'pgDuplicados', 'pgDrivers', 'pgConfig') { $script:temaPag[$p] = $escuro }
+    $script:escuroAgora = $escuro; $escuroXaml = $escuro; $script:temaPag = @{}; foreach ($p in 'pgEntrada', 'pgInicio', 'pgPreparar', 'pgTarefa', 'pgInicializacao', 'pgExtras', 'pgJogos', 'pgFaxina', 'pgDuplicados', 'pgDrivers', 'pgConfig', 'pgImpacto') { $script:temaPag[$p] = $escuro }
     $ui.btTema.Add_Click({ Trocar-Tema; $script:cfg.Tema = $script:tema; Salvar-Config })
     $ui.btTemaE.Add_Click({ Trocar-Tema; $script:cfg.Tema = $script:tema; Salvar-Config })
     Marcar-Alavanca $false
@@ -2081,23 +2152,27 @@ Atualizar
             }
         } catch { }
     }
+    function Ind-Area { @{ JOGOS = 0; TRABALHO = 1; AMBOS = 2 }[[string]$script:area] }
+    function Mostrar-Area {
+        foreach ($p in @(@('pnlJogos', 'JOGOS'), @('pnlTrabalho', 'TRABALHO'), @('pnlAmbos', 'AMBOS'))) { $ui[$p[0]].Visibility = $(if ($script:area -eq $p[1]) { 'Visible' } else { 'Collapsed' }) }
+        $ui.trkModo.Parent.Visibility = $(if ($script:area -eq 'JOGOS') { 'Visible' } else { 'Collapsed' })
+    }
     function Set-Area([string]$a, [bool]$anim = $true) {
         $script:area = $a
         $trab = ($a -eq 'TRABALHO')
-        $ui.pnlJogos.Visibility = $(if ($trab) { 'Collapsed' } else { 'Visible' })
-        $ui.pnlTrabalho.Visibility = $(if ($trab) { 'Visible' } else { 'Collapsed' })
-        $ui.trkModo.Parent.Visibility = $(if ($trab) { 'Collapsed' } else { 'Visible' })
-        Mover-Pilula $ui.thArea $ui.trkArea $(if ($trab) { 1 } else { 0 }) 2 $anim
+        Mostrar-Area
+        Mover-Pilula $ui.thArea $ui.trkArea (Ind-Area) 3 $anim
         Fundo-Area $a
-        if (-not $trab) { [void]$win.Dispatcher.BeginInvoke([Action]{ Mover-Pilula $ui.thModo $ui.trkModo $(if ($script:modoHub -eq 'AVANCADO') { 1 } else { 0 }) 2 $false; if ($script:perfilAtual) { Marcar-Perfil $script:perfilAtual $false } }, [Windows.Threading.DispatcherPriority]::Loaded) }
-        if ($anim) { Animar-Entrada $(if ($trab) { $ui.pnlTrabalho } else { $ui.pnlJogos }) 40 }
+        if ($a -eq 'JOGOS') { [void]$win.Dispatcher.BeginInvoke([Action]{ Mover-Pilula $ui.thModo $ui.trkModo $(if ($script:modoHub -eq 'AVANCADO') { 1 } else { 0 }) 2 $false; if ($script:perfilAtual) { Marcar-Perfil $script:perfilAtual $false } }, [Windows.Threading.DispatcherPriority]::Loaded) }
+        if ($anim) { Animar-Entrada $ui[@{ JOGOS = 'pnlJogos'; TRABALHO = 'pnlTrabalho'; AMBOS = 'pnlAmbos' }[$a]] 40 }
         try { Set-Content -Path $ArqArea -Value $a -Encoding ASCII } catch { }
-        if ($trab) { Atualizar-Trabalho }
+        if ($a -ne 'JOGOS') { Atualizar-Trabalho }
         Ajustar-Posicao
     }
     $ui.arJogos.Add_Click({ if ($script:area -ne 'JOGOS') { Set-Area 'JOGOS' } })
     $ui.arTrabalho.Add_Click({ if ($script:area -ne 'TRABALHO') { Set-Area 'TRABALHO' } })
-    $ui.trkArea.Add_SizeChanged({ Mover-Pilula $ui.thArea $ui.trkArea $(if ($script:area -eq 'TRABALHO') { 1 } else { 0 }) 2 $false })
+    $ui.arAmbos.Add_Click({ if ($script:area -ne 'AMBOS') { Set-Area 'AMBOS' } })
+    $ui.trkArea.Add_SizeChanged({ Mover-Pilula $ui.thArea $ui.trkArea (Ind-Area) 3 $false })
 
     # tarefas de fundo SEM trocar de pagina
     $script:fundos = New-Object System.Collections.ArrayList
@@ -2521,13 +2596,13 @@ Atualizar
     # CONFIGURACOES
     function Marcar-Config([bool]$anim) {
         $c = $script:cfg
-        Mover-Pilula $ui.thCfArea $ui.trkCfArea $(switch ($c.Abrir) { 'JOGOS' { 1 } 'TRABALHO' { 2 } default { 0 } }) 3 $anim
+        Mover-Pilula $ui.thCfArea $ui.trkCfArea $(switch ($c.Abrir) { 'JOGOS' { 1 } 'TRABALHO' { 2 } 'AMBOS' { 3 } default { 0 } }) 4 $anim
         Mover-Pilula $ui.thCfTema $ui.trkCfTema $(switch ($c.Tema) { 'CLARO' { 1 } 'WINDOWS' { 2 } default { 0 } }) 3 $anim
     }
     function Mudar-Config([string]$k, $v) { $script:cfg.$k = $v; Salvar-Config; Marcar-Config $true }
     function Abrir-Config {
         $c = $script:cfg
-        $ui.swCfLogo.IsChecked = [bool]$c.Logo; $ui.swCfAnim.IsChecked = [bool]$c.Anim; $ui.swCfEco.IsChecked = [bool]$c.Eco; $ui.swCfDicas.IsChecked = [bool]$c.Dicas; $ui.swCfAvisos.IsChecked = [bool]$c.Avisos; $np = @($c.Pular).Count; $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' + $(if ($np) { ' (' + $np + ' pulada(s): desligue e ligue para ver todas de novo)' } else { '' })
+        $ui.swCfAnim.IsChecked = [bool]$c.Anim; $ui.swCfEco.IsChecked = [bool]$c.Eco; $ui.swCfDicas.IsChecked = [bool]$c.Dicas; $ui.swCfAvisos.IsChecked = [bool]$c.Avisos; $np = @($c.Pular).Count; $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' + $(if ($np) { ' (' + $np + ' pulada(s): desligue e ligue para ver todas de novo)' } else { '' })
         $ac = Join-Path $PastaBackup 'termos-aceitos.txt'
         $ui.stCfTermos.Text = $(if (Test-Path $ac) { 'Termos de uso aceitos em ' + ((Get-Content $ac -TotalCount 1) -replace '^aceito ', '') } else { 'Termos de uso ainda não aceitos' })
         $ui.stCfVersao.Text = 'Orbis 1.0  ·  criado por Regauer  ·  licença GPL-3.0'
@@ -2545,13 +2620,94 @@ Atualizar
             else { $ui.stCfInteg.Text = '⚠  Código alterado desde a versão original: ' + ($x.Alterados -join ', ') + '. Se não foi você, baixe o Orbis de novo do GitHub oficial.'; $ui.stCfInteg.Foreground = $laranja }
         }
     }
+    # IMPACTO ALTO
+    function Linha-Impacto([string]$nome, [string]$ganho, [string]$risco, [string]$motivo, $controle, [bool]$fora = $false, [string]$nivel = '') {
+        if ($ui.ipLista.Children.Count) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $win.Resources['Linha']; [void]$ui.ipLista.Children.Add($ln) }
+        $g = New-Object Windows.Controls.Grid; $g.Margin = '0,12,0,12'
+        foreach ($w in '*', 'Auto') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $(if ($w -eq 'Auto') { [Windows.GridLength]::Auto } else { New-Object Windows.GridLength 1, 'Star' }); [void]$g.ColumnDefinitions.Add($cd) }
+        $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '0,0,18,0'; $sp.VerticalAlignment = 'Center'
+        foreach ($l in @(@($nome, 14.5, $pretoTxt), @($ganho, 12.5, $(if ($fora) { $cinza } else { $verde })), @($risco, 12.5, $laranja), @($motivo, 12.5, $cinza))) {
+            if (-not $l[0]) { continue }
+            $t = New-Object Windows.Controls.TextBlock; $t.Text = $l[0]; $t.FontSize = $l[1]; $t.Foreground = $l[2]; $t.TextWrapping = 'Wrap'; if ($sp.Children.Count) { $t.Margin = '0,3,0,0' }
+            if ($nivel -and -not $fora -and -not $sp.Children.Count) { $wp = New-Object Windows.Controls.WrapPanel; $sl = Selo-Risco $nivel; $sl.Margin = '10,0,0,0'; [void]$wp.Children.Add($t); [void]$wp.Children.Add($sl); [void]$sp.Children.Add($wp) } else { [void]$sp.Children.Add($t) }
+        }
+        [void]$g.Children.Add($sp)
+        if ($controle) { $controle.VerticalAlignment = 'Center'; [Windows.Controls.Grid]::SetColumn($controle, 1); [void]$g.Children.Add($controle) }
+        [void]$ui.ipLista.Children.Add($g)
+    }
+    function Maiuscula([string]$t) { if ($t) { $t.Substring(0, 1).ToUpper() + $t.Substring(1) } }
+    function Abrir-Impacto {
+        $ui.ipTitulo.Text = 'Impacto alto'; $ui.btIpAcao.Visibility = 'Collapsed'
+        $ui.ipSub.Text = 'Rendem mais, mas têm um preço. Antes de aplicar, o Orbis explica o que pode dar errado. O que não serve para o seu PC aparece sem botão.'
+        $ui.ipLista.Children.Clear(); $script:ipCarrega = $true; Linha-Impacto 'Conferindo o seu PC…' '' '' '' $null
+        Ir-Para 'pgImpacto'
+        Enfileirar 'Get-Impactos' $null {
+            param($res)
+            if ($script:pagina -ne 'pgImpacto') { return }
+            $ui.ipLista.Children.Clear()
+            foreach ($i in @($res | Where-Object { $_ -and $_.PSObject.Properties['Ganho'] })) {
+                $c = $null
+                if (-not $i.Motivo) {
+                    if ($i.Tipo -eq 'alavanca') { $c = New-Object Windows.Controls.CheckBox; $c.Style = $win.Resources['Alavanca']; $c.IsChecked = $i.Ligado; $c.Add_Click({ $v = [bool]$this.IsChecked; $this.IsChecked = -not $v; Pedir-Impacto $this.Tag $v }) }
+                    else { $c = New-Object Windows.Controls.Button; $c.Style = $win.Resources['BtnCard']; $c.Padding = '14,7'; $c.Content = $(if ($i.Id -eq 'Apps') { 'Escolher' } else { 'Limpar' }); $c.Add_Click({ if ($this.Tag.Id -eq 'Apps') { $script:ipApps = $this.Tag; Abrir-Apps } else { Pedir-Impacto $this.Tag $true } }) }
+                    $c.Tag = $i
+                }
+                if ($i.Motivo) { Linha-Impacto $i.Nome '' '' (Maiuscula $i.Motivo) $null $true }
+                else { Linha-Impacto $i.Nome ('Benefício: ' + $i.Ganho) ('Malefício: ' + $i.Risco) $i.Nota $c $false $i.Nivel }
+            }
+            Animar-Entrada $ui.ipLista 25; Ajustar-Posicao
+        }
+    }
+    function Pedir-Impacto($i, [bool]$ligar) {
+        if ($ligar) {
+            $volta = $(if ($i.Tipo -eq 'alavanca') { 'Tem volta: é só desligar aqui, ou usar Restaurar.' } else { 'Não tem volta. Seus documentos e programas não são tocados.' })
+            if (-not (Perguntar-Antes ('risco-' + $i.Id) ($i.Nome + '?') '' '' $volta 'Quero assim mesmo' -Sempre -Risco $i)) { return }
+        }
+        Rodar-Tarefa $i.Nome $(if ($i.Id -in 'Compactar', 'Componentes') { 'Pode levar até 30 minutos. Não desligue o PC.' } else { 'Aplicando e conferindo…' }) ('param($a) ' + $comumTxt + 'Set-Impacto $a[0] $a[1]') @($i.Id, $ligar) {
+            param($res)
+            $itens = @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] })
+            $ui.tfTitulo.Text = $(if (@($itens | Where-Object { $_.S -eq 'aviso' }).Count) { 'Veja os avisos' } else { 'Feito' })
+            Mostrar-Resultado $itens 'Conferido no Windows depois de aplicar.' $false
+        }
+    }
+    function Abrir-Apps {
+        $ui.ipTitulo.Text = 'Apps que vieram com o Windows'; $ui.ipSub.Text = 'Marque os que você não usa. O que estiver salvo dentro do app se perde.'
+        $ui.ipLista.Children.Clear(); $script:ipCbs = @(); $ui.ipAcaoTxt.Text = 'Remover os marcados'; $ui.btIpAcao.Visibility = 'Visible'
+        Enfileirar 'Get-AppsDeFabrica' $null {
+            param($res)
+            foreach ($a in @($res | Where-Object { $_ -and $_.PSObject.Properties['Id'] })) { $c = New-Object Windows.Controls.CheckBox; $c.Style = $win.Resources['Alavanca']; $c.Tag = $a.Id; $script:ipCbs += $c; Linha-Impacto $a.Nome '' '' '' $c }
+            Ajustar-Posicao
+        }
+    }
+    $ui.btIpAcao.Add_Click({
+        $ids = @($script:ipCbs | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag }); if (-not $ids.Count) { return }
+        if (-not (Perguntar-Antes 'risco-apps' ('Remover {0} app(s)?' -f $ids.Count) '' '' 'Dá para instalar de novo pela Microsoft Store.' 'Remover' -Sempre -Risco $script:ipApps)) { return }
+        Rodar-Tarefa 'Removendo apps' 'Removendo e conferindo um por um…' ('param($a) ' + $comumTxt + 'Remove-AppsDeFabrica $a') $ids { param($res) $ui.tfTitulo.Text = 'Pronto'; Mostrar-Resultado @($res | Where-Object { $_ -and $_.PSObject.Properties['T'] }) 'Conferido depois de remover.' $false }
+    })
+    $ui.btVoltarX.Add_Click({ if ($ui.btIpAcao.Visibility -eq 'Visible') { Abrir-Impacto } else { Ir-Para 'pgInicio' } })
+
+    # MODO TRABALHO, INTERNET E TEMPO DE LIGAR
+    function Ir-Trabalhar {
+        if (-not (Perguntar-Antes 'modo-trabalho' 'Vou trabalhar' 'Volta a energia e as ventoinhas ao normal e fecha a Steam, a Epic e o Riot Client, se estiverem abertos.' 'Navegador, documentos e os outros programas continuam abertos.' 'Se um jogo estiver baixando na Steam ou na Epic, o download pausa.' 'Começar')) { return }
+        Abrir-Relatorio 'Vou trabalhar' 'Deixando o PC leve e silencioso…' 'Set-ModoTrabalho' 'Conferido depois de aplicar.'
+    }
+    function Ver-Internet {
+        if (-not (Perguntar-Antes 'dns' 'Internet mais rápida' 'Mede quanto o seu PC demora para achar os sites e compara com Cloudflare, Google e Quad9. Só troca se um deles for bem mais rápido.' 'Restaurar volta o que era.' 'Se trocar, a empresa escolhida passa a receber o nome dos sites que você abre, no lugar do seu provedor. FPS e ping não mudam.' 'Medir')) { return }
+        Abrir-Relatorio 'Internet' 'Medindo os servidores (uns 20 segundos)…' 'Set-DnsRapido' 'Medido agora, na sua rede.'
+    }
+    function Ver-TempoDeLigar { Abrir-Relatorio 'Tempo de ligar' 'Lendo o que o Windows anotou…' 'Get-TempoDeLigar' 'Medido pelo próprio Windows a cada vez que o PC liga.' }
+    $ui.btTrModo.Add_Click({ Ir-Trabalhar }); $ui.btAmTrab.Add_Click({ Ir-Trabalhar }); $ui.btAmJogar.Add_Click({ Abrir-Preparar })
+    $ui.btTrDns.Add_Click({ Ver-Internet }); $ui.btTrLigar.Add_Click({ Ver-TempoDeLigar }); $ui.btAmLigar.Add_Click({ Ver-TempoDeLigar })
+    foreach ($b in 'btImpacto', 'btTrImpacto', 'btAmImpacto') { $ui[$b].Add_Click({ Abrir-Impacto }) }
+    $script:atalhos = @{ btAmFaxina = 'btFaxina'; btAmRaio = 'btRaioX'; btAmMeus = 'btMeusJogos'; btAmUpd = 'btTrUpd'; btAmIni = 'btInicio'; btAmRest = 'btRestaurar' }
+    foreach ($b in $script:atalhos.Keys) { $ui[$b].Tag = $script:atalhos[$b]; $ui[$b].Add_Click({ $ui[[string]$this.Tag].RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }) }
+
     $ui.btConfig.Add_Click({ Abrir-Config }); $ui.btTrConfig.Add_Click({ Abrir-Config })
-    $ui.btVoltarC.Add_Click({ Ir-Para 'pgInicio'; if ($script:area -eq 'TRABALHO') { Atualizar-Trabalho } })
-    $ui.cfPerg.Add_Click({ Mudar-Config 'Abrir' 'PERGUNTAR' }); $ui.cfJog.Add_Click({ Mudar-Config 'Abrir' 'JOGOS' }); $ui.cfTrab.Add_Click({ Mudar-Config 'Abrir' 'TRABALHO' })
+    $ui.btVoltarC.Add_Click({ Ir-Para 'pgInicio'; if ($script:area -ne 'JOGOS') { Atualizar-Trabalho } })
+    $ui.cfPerg.Add_Click({ Mudar-Config 'Abrir' 'PERGUNTAR' }); $ui.cfJog.Add_Click({ Mudar-Config 'Abrir' 'JOGOS' }); $ui.cfTrab.Add_Click({ Mudar-Config 'Abrir' 'TRABALHO' }); $ui.cfAmb.Add_Click({ Mudar-Config 'Abrir' 'AMBOS' })
     $ui.cfEsc.Add_Click({ Mudar-Config 'Tema' 'ESCURO'; if (-not $script:escuroAgora) { Trocar-Tema } })
     $ui.cfCla.Add_Click({ Mudar-Config 'Tema' 'CLARO'; if ($script:escuroAgora) { Trocar-Tema } })
     $ui.cfWin.Add_Click({ Mudar-Config 'Tema' 'WINDOWS'; if ((Tema-Windows) -ne $script:escuroAgora) { Trocar-Tema } })
-    $ui.swCfLogo.Add_Click({ $script:cfg.Logo = [bool]$ui.swCfLogo.IsChecked; Salvar-Config })
     $ui.swCfAnim.Add_Click({ $script:cfg.Anim = [bool]$ui.swCfAnim.IsChecked; $script:semAnim = $pcSemAceleracao -or -not $script:cfg.Anim; Salvar-Config })
     $ui.swCfEco.Add_Click({ $script:cfg.Eco = [bool]$ui.swCfEco.IsChecked; $timer.Interval = [TimeSpan]::FromSeconds($(if ($script:cfg.Eco) { 15 } else { 5 })); Salvar-Config })
     $ui.swCfAvisos.Add_Click({ $script:cfg.Avisos = [bool]$ui.swCfAvisos.IsChecked; if ($script:cfg.Avisos) { $script:cfg.Pular = @(); $ui.stCfAvisos.Text = 'uma janelinha diz o que vai acontecer antes de limpar, instalar ou restaurar' }; Salvar-Config })
@@ -2569,26 +2725,53 @@ Atualizar
     $ArqAceite = Join-Path $PastaBackup 'termos-aceitos.txt'
     $script:termosOk = Test-Path $ArqAceite
     if (-not $script:termosOk) {
-        $ui.pnlTermos.Visibility = 'Visible'; $ui.btEntrar.IsEnabled = $false; $ui.btEntrar.Opacity = 0.45
-        $ui.cbTermos.Add_Click({ $ui.btEntrar.IsEnabled = [bool]$ui.cbTermos.IsChecked; $ui.btEntrar.Opacity = $(if ($ui.cbTermos.IsChecked) { 1 } else { 0.45 }) })
+        $ui.pnlTermos.Visibility = 'Visible'; $ui.pnlLembrar.Visibility = 'Collapsed'
     }
     $ui.btLerTermos.Add_Click({ Abrir-Termos })
-    # TELA DE ENTRADA: logo -> escolha
+    # TELA DE ENTRADA
     $arqPc = Join-Path $PastaBackup 'computador.json'
     try {
-        if (Test-Path $arqPc) { $pj = Get-Content $arqPc -Raw -Encoding UTF8 | ConvertFrom-Json; $ui.stVersaoPc.Text = ('{0} {1}  ·  {2}' -f $pj.Fabricante, $pj.Modelo, $pj.ClasseNome).Trim() }
+        if (Test-Path $arqPc) { $pj = Get-Content $arqPc -Raw -Encoding UTF8 | ConvertFrom-Json; $ui.stVersaoPc.Text = ('{0} {1}: {2}' -f $pj.Fabricante, $pj.Modelo, ([string]$pj.ClasseNome).ToLower()).Trim() }
         else { $ui.stVersaoPc.Text = 'Primeira vez aqui: vou conhecer o seu computador (só leitura)' }
     } catch { }
-    function Mostrar-Escolha([bool]$anim = $true) {
-        $ui.enLogo.Visibility = 'Collapsed'; $ui.enEscolha.Visibility = 'Visible'
-        if ($anim) { Animar-Entrada $ui.enEscolha 70 } else { foreach ($c in $ui.enEscolha.Children) { $c.Opacity = 1 } }
+    $script:destinos = [ordered]@{
+        TRABALHO = @{ B = 'esTrabalho'; X = 115.0; Y = 159.0; G = 144.3; D = 'Limpeza, atualizações, arquivos repetidos e navegador mais leve. O PC fica frio e silencioso.' }
+        AMBOS    = @{ B = 'esAmbos'; X = 330.0; Y = 197.0; G = 90.0; D = 'Dois botões na mesma tela: um prepara o PC para jogar, o outro devolve tudo para o trabalho.' }
+        JOGOS    = @{ B = 'esJogos'; X = 545.0; Y = 159.0; G = 35.7; D = 'Prepara o PC em um clique, reconhece seus jogos e mostra a melhor configuração de cada um.' }
     }
-    $ui.btEntrar.Add_Click({
-        if (-not $script:termosOk) { try { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; Set-Content $ArqAceite ('aceito ' + (Get-Date -Format 'dd/MM/yyyy HH:mm') + ' (versão 1.0 dos termos)') -Encoding UTF8; $script:termosOk = $true; $ui.pnlTermos.Visibility = 'Collapsed' } catch { } }
-        $sai = New-Object Windows.Media.Animation.DoubleAnimation(0, (New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(180))))
-        $sai.Add_Completed({ $ui.enLogo.BeginAnimation($propOp, $null); $ui.enLogo.Opacity = 1; Mostrar-Escolha })
-        $ui.enLogo.BeginAnimation($propOp, $sai)
-    })
+    $script:destino = $null
+    function Focar-Destino([string]$a, [bool]$anim = $true) {
+        if ($script:destino -eq $a) { return }
+        $de = $(if ($script:destino) { $script:destinos[$script:destino] } else { $null }); $pa = $script:destinos[$a]
+        foreach ($k in $script:destinos.Keys) { $s = $ui[$script:destinos[$k].B].RenderTransform; $v = $(if ($k -eq $a) { 1.07 } else { 1 }); Animar $s $propSX $v 220; Animar $s $propSY $v 220 }
+        $t = $ui.enAnel.RenderTransform
+        if ($de -and $anim -and -not $script:semAnim) {
+            $f = New-Object Windows.Media.PathFigure; $f.StartPoint = New-Object Windows.Point $de.X, $de.Y
+            $pl = New-Object Windows.Media.PolyLineSegment
+            foreach ($i in 1..24) { $g = ($de.G + ($pa.G - $de.G) * $i / 24) * [Math]::PI / 180; [void]$pl.Points.Add((New-Object Windows.Point (330 + 265 * [Math]::Cos($g)), (105 + 92 * [Math]::Sin($g)))) }
+            [void]$f.Segments.Add($pl); $pg = New-Object Windows.Media.PathGeometry; [void]$pg.Figures.Add($f); $pg.Freeze()
+            foreach ($e in @(@('X', [Windows.Media.TranslateTransform]::XProperty), @('Y', [Windows.Media.TranslateTransform]::YProperty))) {
+                $an = New-Object Windows.Media.Animation.DoubleAnimationUsingPath; $an.PathGeometry = $pg; $an.Source = $e[0]; $an.DecelerationRatio = 0.7
+                $an.Duration = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(420)); $t.BeginAnimation($e[1], $an)
+            }
+        } else { $t.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $null); $t.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $null); $t.X = $pa.X; $t.Y = $pa.Y }
+        $script:destino = $a
+        Animar $ui.enAnel $propOp 1 200
+        $ui.stEnDesc.Text = $pa.D
+    }
+    foreach ($k in $script:destinos.Keys) {
+        $b = $ui[$script:destinos[$k].B]; $b.Tag = $k; $b.RenderTransform = New-Object Windows.Media.ScaleTransform 1, 1
+        $b.Add_MouseEnter({ Focar-Destino $this.Tag }); $b.Add_GotKeyboardFocus({ Focar-Destino $this.Tag })
+        $b.Add_Click({ Escolher-Destino $this.Tag })
+    }
+    function Escolher-Destino([string]$a) {
+        if (-not $script:termosOk) {
+            if (-not $ui.cbTermos.IsChecked) { $ui.stEnDesc.Text = 'Falta um passo: aceite os Termos de Uso aqui embaixo.'; $ui.stTermos.Foreground = $laranja; [void]$ui.cbTermos.Focus(); return }
+            try { New-Item -ItemType Directory -Force -Path $PastaBackup | Out-Null; Set-Content $ArqAceite ('aceito ' + (Get-Date -Format 'dd/MM/yyyy HH:mm') + ' (versão 1.0 dos termos)') -Encoding UTF8; $script:termosOk = $true; $ui.pnlTermos.Visibility = 'Collapsed' } catch { }
+        }
+        if ($ui.cbLembrar.IsChecked) { $script:cfg.Abrir = $a; Salvar-Config }
+        Entrar-Area $a
+    }
     function Entrar-Area([string]$a) {
         Set-Area $a $false
         Ir-Para 'pgInicio'
@@ -2599,15 +2782,11 @@ Atualizar
         Atualizar
         if ($script:primeiraAbertura) { Abrir-Computador $true }
     }
-    $ui.esJogos.Add_Click({ Entrar-Area 'JOGOS' })
-    $ui.esTrabalho.Add_Click({ Entrar-Area 'TRABALHO' })
 
     $script:primeiraAbertura = -not (Test-Path (Join-Path $PastaBackup 'computador.json'))
     $script:area = 'JOGOS'
-    try { if ((Get-Content $ArqArea -Raw -ErrorAction Stop).Trim() -eq 'TRABALHO') { $script:area = 'TRABALHO' } } catch { }
-    $ui.pnlJogos.Visibility = $(if ($script:area -eq 'TRABALHO') { 'Collapsed' } else { 'Visible' })
-    $ui.pnlTrabalho.Visibility = $(if ($script:area -eq 'TRABALHO') { 'Visible' } else { 'Collapsed' })
-    if ($script:area -eq 'TRABALHO') { $ui.trkModo.Parent.Visibility = 'Collapsed' }
+    try { $sa = (Get-Content $ArqArea -Raw -ErrorAction Stop).Trim(); if ($sa -in 'TRABALHO', 'AMBOS') { $script:area = $sa } } catch { }
+    Mostrar-Area
     Fundo-Area $script:area
 
     $modoIni = 'BASICO'
@@ -2616,17 +2795,15 @@ Atualizar
     $ui.pnlAvancado.Visibility = $(if ($modoIni -eq 'AVANCADO') { 'Visible' } else { 'Collapsed' })
     $win.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height
     if ((Test-Path (Join-Path $PastaBackup 'termos-aceitos.txt')) -and -not $script:primeiraAbertura) {
-        if ($script:cfg.Abrir -in 'JOGOS', 'TRABALHO') {
+        if ($script:cfg.Abrir -in 'JOGOS', 'TRABALHO', 'AMBOS') {
             $script:voltarPara = 'INICIO'; $script:area = $script:cfg.Abrir
-            $ui.pnlJogos.Visibility = $(if ($script:area -eq 'TRABALHO') { 'Collapsed' } else { 'Visible' })
-            $ui.pnlTrabalho.Visibility = $(if ($script:area -eq 'TRABALHO') { 'Visible' } else { 'Collapsed' })
-            $ui.trkModo.Parent.Visibility = $(if ($script:area -eq 'TRABALHO') { 'Collapsed' } else { 'Visible' })
+            Mostrar-Area
             Fundo-Area $script:area
-        } elseif (-not $script:cfg.Logo) { $script:voltarPara = 'ESCOLHA' }
+        }
     }
     $inicioDireto = ($script:voltarPara -eq 'INICIO')
     if ($inicioDireto) { $ui.pgEntrada.Visibility = 'Collapsed'; $ui.pgInicio.Visibility = 'Visible'; $script:pagina = 'pgInicio'; foreach ($c in $ui.pgInicio.Children) { $c.Opacity = 0 } }
-    else { $script:pagina = 'pgEntrada'; if ($script:voltarPara -eq 'ESCOLHA') { Mostrar-Escolha $false; foreach ($c in $ui.enEscolha.Children) { $c.Opacity = 0 } } else { foreach ($c in $ui.enLogo.Children) { $c.Opacity = 0 } } }
+    else { $script:pagina = 'pgEntrada'; foreach ($c in $ui.enEscolha.Children) { $c.Opacity = 0 } }
 
     # Status a cada 5 s; parado quando a janela esta minimizada
     $timer = New-Object System.Windows.Threading.DispatcherTimer
@@ -2669,17 +2846,15 @@ Atualizar
             $ui.imgIcone.RenderTransform = $st
             Animar $st $propSX 1 650 60 $mola; Animar $st $propSY 1 650 60 $mola
             Animar-Entrada $ui.pgInicio 65 40
-            Mover-Pilula $ui.thArea $ui.trkArea $(if ($script:area -eq 'TRABALHO') { 1 } else { 0 }) 2 $false
+            Mover-Pilula $ui.thArea $ui.trkArea (Ind-Area) 3 $false
             Mover-Pilula $ui.thModo $ui.trkModo $(if ($script:modoHub -eq 'AVANCADO') { 1 } else { 0 }) 2 $false
-            if ($script:area -eq 'TRABALHO') { Atualizar-Trabalho }
-        } elseif ($script:voltarPara -eq 'ESCOLHA') {
-            Animar-Entrada $ui.enEscolha 60 30
+            if ($script:area -ne 'JOGOS') { Atualizar-Trabalho }
         } else {
-            # abertura: o logo "salta" e o resto aparece em cascata
-            $sl = $ui.imgLogo.RenderTransform; $sl.ScaleX = 0.5; $sl.ScaleY = 0.5
+            $sl = $ui.imgLogoP.RenderTransform; $sl.ScaleX = 0.5; $sl.ScaleY = 0.5
             Animar $sl $propSX 1 800 80 $mola; Animar $sl $propSY 1 800 80 $mola
-            Animar-Entrada $ui.enLogo 90 60
-            [void]$ui.btEntrar.Focus()
+            Animar-Entrada $ui.enEscolha 90 60
+            Focar-Destino $script:area $false
+            [void]$ui[$script:destinos[$script:area].B].Focus()
         }
         Atualizar; $timer.Start()
         if (-not $script:primeiraAbertura) { Aplicar-Perfil }

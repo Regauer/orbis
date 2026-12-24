@@ -81,6 +81,14 @@ function Invoke-CimMethod {
     throw "não simulado: $MethodName"
 }
 
+# funcoes de impacto: so a leitura e simulada, nada e aplicado
+function Get-IntegridadeMemoria { @{ Rodando = -not $script:pc.Vazio; Pedida = -not $script:pc.Vazio; Travada = ($script:pc.Fab -like 'Dell*'); AntiCheat = $false } }
+function Get-TamanhoHibernacao { if ($script:pc.Note) { $script:pc.Ram * 0.4GB } else { 0 } }
+function Test-WindowsCompactado { $false }
+function Get-ServicoBusca { @{ Existe = -not $script:pc.Vazio; Inicio = 2; Atraso = 1 } }
+function Get-Velocidade { @{ Plano = 'p'; Max = $(if ($script:pc.Vazio) { $null } elseif ($script:pc.Fab -eq 'Acer') { 98 } else { 100 }); Turbo = $(if ($script:pc.Vazio) { $null } else { 2 }) } }
+function Get-AppsDeFabrica { }
+
 $falhas = 0
 try {
     foreach ($l in $pcs) {
@@ -110,6 +118,13 @@ try {
             if (Set-AcerVentoinhas MAX) { $err += 'disse que ligou as ventoinhas sem ligar' }
             if (Set-AcerModo DESEMPENHO) { $err += 'disse que mudou o modo sem mudar' }
         } elseif ($null -ne (Set-RefrigeracaoJogo $true)) { $err += 'tentou um controle que este PC não tem' }
+        # impacto alto: so oferece o que serve para este PC
+        $im = @{}; try { foreach ($i in Get-Impactos) { $im[$i.Id] = $i } } catch { $err += 'impacto quebrou: ' + $_.Exception.Message }
+        if ($im.Count -ne 7) { $err += "impacto com $($im.Count) itens" }
+        $lento = $script:pc.Midia -eq 'HDD' -or $script:pc.Bus -eq 'SD' -or ($script:pc.Ram -and $script:pc.Ram -lt 8)
+        $quer = @{ Busca = [bool]$lento; Compactar = ($script:pc.Livre -lt 40 -and -not $script:pc.Vazio); Integridade = (-not $script:pc.Vazio -and $script:pc.Fab -notlike 'Dell*'); Hibernacao = [bool]$script:pc.Note; Velocidade = ($script:pc.Fab -eq 'Acer') }
+        foreach ($q in $quer.Keys) { if ((-not $im[$q].Motivo) -ne $quer[$q]) { $err += "$q oferecido errado: $($im[$q].Motivo)" } }
+        foreach ($i in $im.Values) { if (-not $i.Risco -or -not $i.Ganho -or -not $i.Pior -or $i.Nivel -notin 'baixo', 'médio', 'alto') { $err += "$($i.Id) sem explicar risco e ganho" } }
         $op = Get-OpcoesPreparar
         if ($script:pc.Ram -and ($op.Spotify -eq 'FECHAR') -ne ($script:pc.Ram -lt 8)) { $err += 'Spotify não seguiu a memória' }
         $t = @($r | ForEach-Object { $_.T }) -join "`n"

@@ -490,3 +490,4 @@ function Set-SpotifyLeve([bool]$Leve) {
 . (Join-Path $PSScriptRoot 'gpu.ps1')
 . (Join-Path $PSScriptRoot 'recursos.ps1')
 . (Join-Path $PSScriptRoot 'ventoinhas.ps1')
+. (Join-Path $PSScriptRoot 'impacto.ps1')
