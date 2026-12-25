@@ -1,5 +1,5 @@
 ﻿# Funções e caminhos usados por todos os scripts
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 
 $ErrorActionPreference = "Continue"
 $PastaKit    = Split-Path -Parent $PSScriptRoot

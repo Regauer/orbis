@@ -1,5 +1,5 @@
 ﻿# Configuração recomendada do Fortnite
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 param([Parameter(Mandatory = $true)][string]$Ini)
 
 

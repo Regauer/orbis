@@ -1,5 +1,5 @@
 ﻿# Controle de ventoinhas por fabricante
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 
 $ArqPoliticaOriginal = Join-Path $PastaBackup 'refrigeracao-original.txt'
 $ArqModoFabricante = Join-Path $PastaBackup 'modo-fabricante-original.txt'

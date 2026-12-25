@@ -1,5 +1,5 @@
 ﻿# Vigia em segundo plano: percebe quando um jogo abre
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 param([switch]$Prioridade, [switch]$Temperatura, [switch]$VoltarNormal, [switch]$SpotifyLeve, [switch]$Espera, [switch]$Preparado)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')

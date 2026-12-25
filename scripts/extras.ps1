@@ -1,5 +1,5 @@
 ﻿# Recursos extras: automático, histórico, ping, bateria 80%
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 $ArqExtras       = Join-Path $PastaBackup 'extras.json'
 $ArqHistorico    = Join-Path $PastaBackup 'historico.csv'
 $ArqOpcoesPrep   = Join-Path $PastaBackup 'preparar.json'

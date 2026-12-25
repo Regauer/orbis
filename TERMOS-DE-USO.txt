@@ -71,14 +71,11 @@ a única responsável por ela. É proibido usar o nome "Orbis" ou estes termos
 para distribuir versões que coletem dados pessoais, contenham código
 malicioso ou causem dano. O autor não responde por versões que não sejam
 as publicadas por ele.
-- O código está sob a licença GPL-3.0 (arquivo LICENSE): pode ser estudado,
-  usado e modificado, desde que as versões distribuídas continuem abertas,
-  com a mesma licença, mantenham o crédito ao autor e avisem que foram
-  modificadas. Versões modificadas não podem se apresentar como o Orbis
-  oficial.
-- Autoria: o Orbis foi criado por Regauer. Toda cópia ou versão modificada
-  deve manter esse crédito visível (aviso de autoria nos arquivos e no
-  app), conforme a seção 7(b) da GPL-3.0.
+- Todos os direitos são reservados ao autor (arquivo LICENSE). Você pode
+  baixar, usar no seu computador e ler o código. Copiar, modificar,
+  distribuir ou vender exige autorização por escrito do autor.
+- Autoria: o Orbis foi criado por Nícolas Regauer de Souza. O aviso de autoria
+  nos arquivos e no app não pode ser retirado.
 
 9. MARCAS
 Acer, Nitro, Windows, Intel, NVIDIA, GeForce, Riot Games, VALORANT,

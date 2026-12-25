@@ -1,5 +1,5 @@
 ﻿# Confere se a limpeza e o fechamento de programas dizem a verdade
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 # Usa só uma pasta de mentira criada aqui: nada seu é apagado nem fechado
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\comum.ps1')
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\trabalho.ps1')

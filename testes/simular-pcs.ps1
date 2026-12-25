@@ -1,5 +1,5 @@
 ﻿# Finge ser vários computadores e confere se o Orbis se adapta a cada um
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 # Nada do PC de verdade é mudado: peças, energia e ventoinhas são simuladas aqui
 param([string]$So = '')
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\comum.ps1')

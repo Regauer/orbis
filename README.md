@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/PowerShell-5.1-5391FE?logo=powershell&logoColor=white">
   <img src="https://img.shields.io/badge/UI-WPF%20%2F%20XAML-512BD4">
   <img src="https://img.shields.io/badge/telemetria-nenhuma-2EA043">
-  <img src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue">
+  <img src="https://img.shields.io/badge/direitos-reservados-555">
 </p>
 
 <p align="center">
@@ -163,7 +163,6 @@ Arquivos gerados no uso (backups, relatórios e configurações) ficam em `backu
 - Sem login, conta ou telemetria. O Orbis não faz requisições de rede próprias. As únicas conexões são as do próprio Windows, quando você pede (Windows Update e teste de ping).
 - Lê apenas informações técnicas do computador. Não lê documentos, senhas, cookies, histórico ou conversas.
 - Algumas otimizações de jogos adicionam **apenas a pasta do jogo** às exclusões do Windows Defender. Cada pasta é registrada e removida pelo **Restaurar tudo**.
-- Quem alterar o código pode gerar novas assinaturas com `. .\scripts\comum.ps1; New-Assinaturas`.
 
 ## Aviso
 
@@ -172,10 +171,10 @@ Acer, Nitro, Windows, Intel, NVIDIA, Riot Games, VALORANT, Epic Games, Fortnite 
 
 ---
 
-<p align="center">Feito por <a href="https://github.com/Regauer">Regauer</a></p>
+<p align="center">Feito por <a href="https://github.com/Regauer">Nícolas Regauer de Souza</a></p>
 
-## Licença
+## Direitos
 
-**Copyright © 2026 Regauer.** Criado e mantido por [Regauer](https://github.com/Regauer).
+© 2026 [Nícolas Regauer de Souza](https://github.com/Regauer).
 
-[GPL-3.0](LICENSE): pode estudar, usar e modificar, desde que versões distribuídas continuem abertas sob a mesma licença e mantenham o crédito ao autor (exigido também pelos Termos, conforme a seção 7(b) da GPL-3.0). Veja também os [Termos de Uso](TERMOS-DE-USO.txt).
+[Todos os direitos reservados](LICENSE). Você pode baixar, usar no seu computador e ler o código. Para copiar, modificar ou distribuir, peça autorização. Veja também os [Termos de Uso](TERMOS-DE-USO.txt).

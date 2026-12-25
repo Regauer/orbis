@@ -1,5 +1,5 @@
 ﻿# Limpeza de arquivos temporários
-# Orbis - Copyright (C) 2026 Regauer - licença GPL-3.0 (veja LICENSE)
+# Orbis - Copyright (C) 2026 Nícolas Regauer de Souza. Todos os direitos reservados (veja LICENSE)
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Write-Host "===== LIMPEZA SEGURA =====" -ForegroundColor Cyan
